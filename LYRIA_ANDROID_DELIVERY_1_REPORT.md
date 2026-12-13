@@ -20,3 +20,16 @@ Temas ampliados, rediseño de pantallas y botones, selección larga fuera de la 
 
 ## Qué probar
 `./gradlew test assembleDebug`; luego densidad, menú, arranque con y sin red, y auto-scroll en 1, 50 y 100.
+
+### Tercera tanda (sin compilar)
+- Inicio: obra destacada y encabezados de sección nuevos.
+- Portadas: borde, fondo de carga y animación al pulsar.
+- Transiciones entre pantallas.
+- Ficha: botones de continuar y favorito rediseñados.
+- release.yml genera solo APK (sin AAB).
+
+Sigue pendiente: rediseño de búsqueda, biblioteca, perfil y ajustes; resto de botones; temas; intro; calidad de imágenes; caché sin conexión.
+
+### Cuarta tanda (sin compilar)
+- Calidad: el servidor manda `saver` igual a `full` (Olympus y la respuesta general en manhwa.js). En ese caso, "Ahorro" decodifica a 720 px de ancho: baja la nitidez y la memoria, **no el consumo de datos**.
+- Para ahorrar datos de verdad el servidor tiene que entregar una variante reducida. No hay modo "Automática".

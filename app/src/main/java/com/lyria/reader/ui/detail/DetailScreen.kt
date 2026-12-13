@@ -1,5 +1,8 @@
 package com.lyria.reader.ui.detail
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
@@ -190,11 +193,12 @@ private fun WorkContent(
         }
         item {
             if (resume != null) {
-                Button(onClick = { onOpenChapter(resume.first) }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                Button(onClick = { onOpenChapter(resume.first) }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).height(52.dp), shape = RoundedCornerShape(16.dp)) {
+                    Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
                     Text(stringResource(R.string.detail_continue, resume.second))
                 }
             }
-            Button(onClick = onToggleFavorite, modifier = Modifier.padding(16.dp)) {
+            OutlinedButton(onClick = onToggleFavorite, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(48.dp), shape = RoundedCornerShape(16.dp)) {
                 Icon(if (favorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, contentDescription = null)
                 Text(stringResource(if (favorite) R.string.fav_remove else R.string.fav_add), modifier = Modifier.padding(start = 8.dp))
             }

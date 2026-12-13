@@ -1,5 +1,19 @@
 package com.lyria.reader.ui.home
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextOverflow
+import coil.compose.AsyncImage
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -45,15 +59,13 @@ fun HomeScreen(onOpenWork: (String) -> Unit, onOpenChapter: (mangaId: String, ch
     }
 
     LazyColumn(contentPadding = PaddingValues(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        (shelves[Shelf.Trending] as? UiState.Content)?.data?.firstOrNull()?.let { top ->
+            item(key = "hero") { Hero(top.title, top.cover) { onOpenWork(top.id) } }
+        }
         if (continueReading.isNotEmpty()) {
             item(key = "continue") {
                 Column {
-                    Text(
-                        stringResource(R.string.continue_reading),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                    )
+                    SectionHeader(stringResource(R.string.continue_reading))
                     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         items(continueReading, key = { it.mangaId }) { e ->
                             CoverCard(
@@ -69,12 +81,7 @@ fun HomeScreen(onOpenWork: (String) -> Unit, onOpenChapter: (mangaId: String, ch
         }
         items(Shelf.entries) { shelf ->
             Column {
-                Text(
-                    stringResource(shelf.title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                )
+                SectionHeader(stringResource(shelf.title))
                 when (val s = shelves[shelf]) {
                     is UiState.Content -> LazyRow(
                         contentPadding = PaddingValues(horizontal = 16.dp),
@@ -92,5 +99,32 @@ fun HomeScreen(onOpenWork: (String) -> Unit, onOpenChapter: (mangaId: String, ch
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SectionHeader(title: String) {
+    Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.width(4.dp).height(20.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
+        Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 10.dp))
+    }
+}
+
+/** Obra destacada: la primera de tendencias. */
+@Composable
+private fun Hero(title: String, cover: String?, onClick: () -> Unit) {
+    Box(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(220.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .clickable(onClick = onClick),
+    ) {
+        AsyncImage(cover, contentDescription = title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.92f)))))
+        Text(
+            title, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            style = MaterialTheme.typography.headlineSmall, color = Color.White,
+            modifier = Modifier.align(Alignment.BottomStart).padding(18.dp),
+        )
     }
 }

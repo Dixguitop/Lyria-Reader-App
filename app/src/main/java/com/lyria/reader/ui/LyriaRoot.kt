@@ -1,5 +1,10 @@
 package com.lyria.reader.ui
 
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.core.tween
 import com.lyria.reader.ui.home.preloadHome
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -129,7 +134,13 @@ private fun MainScaffold() {
         ) { padding ->
             val openWork: (String) -> Unit = { id -> nav.navigate(Routes.work(id)) }
             val openChapter: (String, String) -> Unit = { m, c -> nav.navigate(Routes.reader(m, c)) }
-            NavHost(nav, startDestination = TopLevel.Home.route, modifier = Modifier.padding(padding)) {
+            NavHost(
+                nav, startDestination = TopLevel.Home.route, modifier = Modifier.padding(padding),
+                enterTransition = { fadeIn(tween(260)) + slideInHorizontally(tween(260)) { it / 10 } },
+                exitTransition = { fadeOut(tween(180)) },
+                popEnterTransition = { fadeIn(tween(260)) },
+                popExitTransition = { fadeOut(tween(200)) + slideOutHorizontally(tween(200)) { it / 10 } },
+            ) {
                 composable(TopLevel.Home.route) { HomeScreen(openWork, openChapter) }
                 composable(TopLevel.Search.route) { SearchScreen(openWork) }
                 composable(TopLevel.Library.route) { LibraryScreen(openWork) }

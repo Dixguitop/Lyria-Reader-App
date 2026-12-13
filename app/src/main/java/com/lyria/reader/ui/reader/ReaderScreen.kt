@@ -183,12 +183,15 @@ private fun ReaderBody(
             )
             is ChapterContent.Images -> {
                 val urls = c.urls(prefs.quality == com.lyria.reader.core.datastore.ImageQuality.Saver)
+                // Sin variante ligera en el servidor, se reduce la resolución al decodificar.
+                val lowRes = prefs.quality == com.lyria.reader.core.datastore.ImageQuality.Saver && urls == c.full
                 key(prefs.mode, prefs.rtl, prefs.fit, prefs.zoom, prefs.autoScroll, urls) {
                     if (prefs.mode == ReaderMode.Vertical) {
                         VerticalImages(
                     urls, pos[0], pos[1], data.neighbors, onPosition, openChapter, toggle,
                     contentScale = if (prefs.fit == com.lyria.reader.core.datastore.ReaderFit.Height) androidx.compose.ui.layout.ContentScale.FillHeight else androidx.compose.ui.layout.ContentScale.FillWidth,
                     zoom = prefs.zoom,
+                    lowRes = lowRes,
                     autoScroll = prefs.autoScroll,
                     scrollSpeed = prefs.scrollSpeed,
                 )
@@ -197,6 +200,7 @@ private fun ReaderBody(
                     urls, pos[0], prefs.rtl, data.neighbors, onPosition, openChapter, toggle,
                     contentScale = if (prefs.fit == com.lyria.reader.core.datastore.ReaderFit.Height) androidx.compose.ui.layout.ContentScale.FillHeight else androidx.compose.ui.layout.ContentScale.Fit,
                     zoom = prefs.zoom,
+                    lowRes = lowRes,
                 )
                     }
                 }
