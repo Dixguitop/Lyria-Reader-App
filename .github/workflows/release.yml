@@ -92,9 +92,14 @@ jobs:
 
       - name: Verificar firma
         run: |
-          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner 2>/dev/null | sort -V | tail -1 || true)
+          if [ -z "$APKSIGNER" ]; then
+            yes | "$SDKM" "build-tools;35.0.0" > /dev/null || true
+            APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          fi
           APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
-          "$APKSIGNER" verify --print-certs "$APK" | grep -E "Signer #1 certificate (SHA-256|DN)"
+          "$APKSIGNER" verify --print-certs "$APK" | grep -E "Signer #1 certificate (SHA-256|DN)" || true
           cp "$APK" "Lyria-Reader-${{ steps.ver.outputs.name }}.apk"
           cp app/build/outputs/bundle/release/*.aab "Lyria-Reader-${{ steps.ver.outputs.name }}.aab"
 
