@@ -19,17 +19,23 @@ sealed interface SessionState {
     data object Loading : SessionState
     data object LoggedOut : SessionState
     data class LoggedIn(val user: UserDto) : SessionState
-    /** Hay token pero no se pudo comprobar (sin red, servidor dormido…). El token NO se borra. */
+    /** Hay token pero no se pudo comprobar (sin red, servidor dormido). El token NO se borra. */
     data class Failed(val error: ApiResult<Nothing>) : SessionState
 }
 
-class AuthRepository(private val api: LyriaApi, private val session: SessionStore) {
+class AuthRepository(
+    private val api: LyriaApi,
+    private val session: SessionStore,
+) {
     private val _state = MutableStateFlow<SessionState>(SessionState.Loading)
     val state: StateFlow<SessionState> = _state.asStateFlow()
 
     suspend fun restore() {
         val token = withContext(Dispatchers.IO) { session.token() }
-        if (token == null) { _state.value = SessionState.LoggedOut; return }
+        if (token == null) {
+            _state.value = SessionState.LoggedOut
+            return
+        }
         _state.value = SessionState.Loading
         when (val r = safeApiCall { api.me().usuario }) {
             is ApiResult.Success -> _state.value = SessionState.LoggedIn(r.data)
@@ -38,12 +44,16 @@ class AuthRepository(private val api: LyriaApi, private val session: SessionStor
         }
     }
 
-    suspend fun requestCode(email: String): ApiResult<Unit> =
-        safeApiCall { api.requestCode(RequestCodeBody(normalize(email))) }.let { r ->
-            if (r is ApiResult.Success) ApiResult.Success(Unit) else r.failureOrNull()!!
+    suspend fun requestCode(email: String): ApiResult<Unit> {
+        val r = safeApiCall { api.requestCode(RequestCodeBody(normalize(email))) }
+        return if (r is ApiResult.Success) {
+            ApiResult.Success(Unit)
+        } else {
+            r.failureOrNull()!!
         }
+    }
 
-    /** Un 401 aquí significa código incorrecto o vencido (no "sesión expirada"). */
+    /** Un 401 aquí significa código incorrecto o vencido (no sesión expirada). */
     suspend fun verify(email: String, code: String): ApiResult<UserDto> {
         val r = safeApiCall { api.verifyCode(VerifyCodeBody(normalize(email), code.trim())) }
         if (r is ApiResult.Success) {
@@ -56,7 +66,7 @@ class AuthRepository(private val api: LyriaApi, private val session: SessionStor
 
     /**
      * Actualiza campos del perfil vía PATCH /auth/profile.
-     * Solo envía los campos no nulos. Avatar debe ser data URL (image/*;base64,...).
+     * Solo envía los campos no nulos. Avatar debe ser data URL (image base64).
      */
     suspend fun updateProfile(
         username: String? = null,
@@ -89,15 +99,16 @@ class AuthRepository(private val api: LyriaApi, private val session: SessionStor
         _state.value = SessionState.LoggedOut
     }
 
-    suspend fun onSessionExpired() = logout()
+    suspend fun onSessionExpired() {
+        logout()
+    }
 
-    /** Actualiza el usuario en memoria (p. ej. tras sincronizar perfil o cambiar título). */
+    /** Actualiza el usuario en memoria tras sincronizar perfil o cambiar título. */
     fun applyUser(user: UserDto) {
         if (_state.value is SessionState.LoggedIn || _state.value is SessionState.Loading) {
             _state.value = SessionState.LoggedIn(user)
         }
     }
 
-
-    private fun normalize(email: String) = email.trim().lowercase()
+    private fun normalize(email: String): String = email.trim().lowercase()
 }
