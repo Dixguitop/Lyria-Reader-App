@@ -112,16 +112,8 @@ fun SideDrawer(
                         Text(
                             text = "Lyria",
                             style = MaterialTheme.typography.titleLarge,
+                            color = LyriaRed,
                             fontWeight = FontWeight.Black,
-                        ) {
-                            // "Ly" en rojo se resuelve con AnnotatedString si se quiere; simplificado
-                        }
-                        Text(
-                            text = "Lyria",
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                color = LyriaRed,
-                                fontWeight = FontWeight.Black,
-                            ),
                         )
                         IconButton(onClick = onClose) {
                             Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.close))
