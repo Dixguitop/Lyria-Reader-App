@@ -3,19 +3,58 @@ package com.lyria.reader.core.datastore
 enum class ReaderMode { Vertical, Paged }
 enum class ReaderTheme { Dark, Light, Sepia }
 enum class ImageQuality { Full, Saver }
+enum class ReaderFit { Width, Height }
 
-/** Ajustes del lector (equivalentes a los de la web: modo, dirección, calidad, tema, fuente de novelas). */
+/**
+ * Ajustes del lector — paridad con la web:
+ * mode, direction (rtl), fit, quality, theme, zoom, auto-scroll, velocidad, novel font.
+ */
 data class ReaderPrefs(
     val mode: ReaderMode = ReaderMode.Vertical,
     /** Solo modo página: pasar de derecha a izquierda. */
     val rtl: Boolean = false,
+    val fit: ReaderFit = ReaderFit.Width,
     val quality: ImageQuality = ImageQuality.Full,
     val theme: ReaderTheme = ReaderTheme.Dark,
+    /** 0.5 … 2.5 (web). */
+    val zoom: Float = 1f,
+    val autoScroll: Boolean = false,
+    /** 1…100 como en la web (aprox. px/s derivados). */
+    val scrollSpeed: Int = 30,
+    val keepScreenOn: Boolean = false,
+    val immersive: Boolean = false,
     val novelFontSp: Int = 18,
     val novelSerif: Boolean = true,
 ) {
     companion object {
         const val FONT_MIN = 14
         const val FONT_MAX = 28
+        const val ZOOM_MIN = 0.5f
+        const val ZOOM_MAX = 2.5f
+        const val SPEED_MIN = 1
+        const val SPEED_MAX = 100
     }
 }
+
+/** Apariencia global de la app (personalización). */
+enum class AppThemePreset(val id: String, val label: String) {
+    Tinta("tinta", "Tinta"),
+    Sumi("sumi", "Sumi-e"),
+    Sakura("sakura", "Sakura"),
+    Midnight("midnight", "Medianoche"),
+    Forest("forest", "Bosque"),
+    Paper("paper", "Papel"),
+    Neon("neon", "Neo Tokio"),
+    Ocean("ocean", "Océano"),
+    Obsidiana("obsidiana", "Obsidiana"),
+    Vino("vino", "Vino"),
+    Lyria("lyria", "Lyria"),
+}
+
+enum class AppDensity { Compact, Comfortable, Spacious }
+
+data class AppAppearance(
+    val preset: AppThemePreset = AppThemePreset.Lyria,
+    val amoled: Boolean = false,
+    val density: AppDensity = AppDensity.Comfortable,
+)

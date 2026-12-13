@@ -98,3 +98,112 @@ data class ChapterPagesDto(
 )
 
 @Serializable data class ProgressBody(val mangaId: String, val chapterId: String)
+
+@Serializable
+data class UpdateProfileBody(
+    val username: String? = null,
+    val bio: String? = null,
+    val avatar: String? = null,
+    val activeTitle: String? = null,
+    val prefs: JsonElement? = null,
+)
+
+@Serializable
+data class ProfileUpdateResponse(val usuario: UserDto)
+
+@Serializable
+data class ProgressBatchBody(
+    val mangaId: String,
+    val chapterIds: List<String>,
+    val leido: Boolean = true,
+)
+
+@Serializable
+data class ProgressBatchResponse(val ok: Boolean = false, val count: Int = 0, val leido: Boolean = true)
+
+@Serializable
+data class ProfileStatsDto(
+    val capitulos: Int = 0,
+    val obras: Int = 0,
+    val diasActivos: Int = 0,
+    val rachaActual: Int = 0,
+    val rachaMejor: Int = 0,
+    val maxPorDia: Int = 0,
+    val ultimos7: Int = 0,
+    val ultimos30: Int = 0,
+    val promedioPorDia: Double = 0.0,
+    val primeraLectura: String? = null,
+    val comentarios: Int = 0,
+    val favoritos: Int = 0,
+    val completadas: Int = 0,
+    val obrasEnListas: Int = 0,
+    val estadosUsados: Int = 0,
+    val generos: Int = 0,
+)
+
+@Serializable
+data class ProfileTitleDto(
+    val id: String = "",
+    val nombre: String = "",
+    val categoria: String = "",
+    val descripcion: String = "",
+    val objetivo: Int = 0,
+    val progreso: Int = 0,
+    val desbloqueado: Boolean = false,
+)
+
+@Serializable
+data class ProfileLogroDto(
+    val id: String = "",
+    val nombre: String = "",
+    val categoria: String = "",
+    val icono: String = "",
+    val descripcion: String = "",
+    val xp: Int = 0,
+    val objetivo: Int = 0,
+    val progreso: Int = 0,
+    val desbloqueado: Boolean = false,
+    val reclamado: Boolean = false,
+)
+
+@Serializable
+data class ProfileActivityItemDto(
+    val mangaId: String = "",
+    val chapterId: String = "",
+    val capitulo: Double? = null,
+    val leidoEn: String? = null,
+    val titulo: String = "",
+    val cover: String? = null,
+)
+
+@Serializable
+data class ProfileActividadDto(
+    val recientes: List<ProfileActivityItemDto> = emptyList(),
+)
+
+@Serializable
+data class ProfileCategoriaDto(
+    val id: String = "",
+    val nombre: String = "",
+)
+
+@Serializable
+data class ProfileResumenDto(
+    val usuario: UserDto,
+    val stats: ProfileStatsDto = ProfileStatsDto(),
+    val actividad: ProfileActividadDto = ProfileActividadDto(),
+    val titulos: List<ProfileTitleDto> = emptyList(),
+    val logros: List<ProfileLogroDto> = emptyList(),
+    val categorias: List<ProfileCategoriaDto> = emptyList(),
+)
+
+@Serializable
+data class ProfileSyncResponse(
+    val usuario: UserDto,
+    val stats: ProfileStatsDto = ProfileStatsDto(),
+    val actividad: ProfileActividadDto = ProfileActividadDto(),
+    val titulos: List<ProfileTitleDto> = emptyList(),
+    val logros: List<ProfileLogroDto> = emptyList(),
+    val categorias: List<ProfileCategoriaDto> = emptyList(),
+)
+

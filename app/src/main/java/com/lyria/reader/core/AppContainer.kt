@@ -11,6 +11,7 @@ import com.lyria.reader.data.CatalogRepository
 import com.lyria.reader.data.ChapterRepository
 import com.lyria.reader.data.HistoryRepository
 import com.lyria.reader.data.ProgressRepository
+import com.lyria.reader.data.ProfileRepository
 import com.lyria.reader.data.LibraryRepository
 import com.lyria.reader.ui.intro.IntroSession
 import kotlinx.coroutines.CoroutineScope
@@ -36,6 +37,7 @@ class AppContainer(context: Context) {
     val chapterRepository: ChapterRepository by lazy { ChapterRepository(api) }
     val progressRepository: ProgressRepository by lazy { ProgressRepository(api, authRepository) }
     val historyRepository: HistoryRepository by lazy { HistoryRepository(database.readingHistoryDao()) }
+    val profileRepository: ProfileRepository by lazy { ProfileRepository(api, authRepository) }
 
     /** Se crea al iniciar el proceso: la imagen elegida es fija durante toda la sesión. */
     val introSession: IntroSession = IntroSession(appContext, settingsStore, appScope)

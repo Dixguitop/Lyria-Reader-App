@@ -5,6 +5,7 @@ import com.lyria.reader.core.common.failureOrNull
 import com.lyria.reader.core.common.safeApiCall
 import com.lyria.reader.core.network.LyriaApi
 import com.lyria.reader.core.network.RequestCodeBody
+import com.lyria.reader.core.network.UpdateProfileBody
 import com.lyria.reader.core.network.UserDto
 import com.lyria.reader.core.network.VerifyCodeBody
 import com.lyria.reader.core.security.SessionStore
@@ -53,12 +54,50 @@ class AuthRepository(private val api: LyriaApi, private val session: SessionStor
         return r.failureOrNull()!!
     }
 
+    /**
+     * Actualiza campos del perfil vía PATCH /auth/profile.
+     * Solo envía los campos no nulos. Avatar debe ser data URL (image/*;base64,...).
+     */
+    suspend fun updateProfile(
+        username: String? = null,
+        bio: String? = null,
+        avatarDataUrl: String? = null,
+        activeTitle: String? = null,
+    ): ApiResult<UserDto> {
+        val body = UpdateProfileBody(
+            username = username,
+            bio = bio,
+            avatar = avatarDataUrl,
+            activeTitle = activeTitle,
+        )
+        val r = safeApiCall { api.updateProfile(body).usuario }
+        return when (r) {
+            is ApiResult.Success -> {
+                _state.value = SessionState.LoggedIn(r.data)
+                r
+            }
+            ApiResult.Unauthorized -> {
+                onSessionExpired()
+                ApiResult.Unauthorized
+            }
+            else -> r.failureOrNull()!!
+        }
+    }
+
     suspend fun logout() {
         withContext(Dispatchers.IO) { session.clear() }
         _state.value = SessionState.LoggedOut
     }
 
     suspend fun onSessionExpired() = logout()
+
+    /** Actualiza el usuario en memoria (p. ej. tras sincronizar perfil o cambiar título). */
+    fun applyUser(user: UserDto) {
+        if (_state.value is SessionState.LoggedIn || _state.value is SessionState.Loading) {
+            _state.value = SessionState.LoggedIn(user)
+        }
+    }
+
 
     private fun normalize(email: String) = email.trim().lowercase()
 }

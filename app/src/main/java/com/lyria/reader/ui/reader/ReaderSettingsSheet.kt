@@ -23,9 +23,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lyria.reader.R
 import com.lyria.reader.core.datastore.ImageQuality
+import com.lyria.reader.core.datastore.ReaderFit
 import com.lyria.reader.core.datastore.ReaderMode
 import com.lyria.reader.core.datastore.ReaderPrefs
 import com.lyria.reader.core.datastore.ReaderTheme
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -37,16 +39,22 @@ fun ReaderSettingsSheet(
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
-            Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 24.dp, vertical = 8.dp),
+            Modifier
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+                .padding(horizontal = 24.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(stringResource(R.string.reader_settings), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
 
-            // Los ajustes que no aplican al tipo de contenido no se muestran (no hay controles que no hagan nada).
             if (!isNovel) {
                 Group(R.string.reader_mode) {
-                    Chip(prefs.mode == ReaderMode.Vertical, R.string.reader_mode_vertical) { onChange { it.copy(mode = ReaderMode.Vertical) } }
-                    Chip(prefs.mode == ReaderMode.Paged, R.string.reader_mode_paged) { onChange { it.copy(mode = ReaderMode.Paged) } }
+                    Chip(prefs.mode == ReaderMode.Vertical, R.string.reader_mode_vertical) {
+                        onChange { it.copy(mode = ReaderMode.Vertical) }
+                    }
+                    Chip(prefs.mode == ReaderMode.Paged, R.string.reader_mode_paged) {
+                        onChange { it.copy(mode = ReaderMode.Paged) }
+                    }
                 }
                 if (prefs.mode == ReaderMode.Paged) {
                     Group(R.string.reader_direction) {
@@ -54,10 +62,33 @@ fun ReaderSettingsSheet(
                         Chip(prefs.rtl, R.string.reader_rtl) { onChange { it.copy(rtl = true) } }
                     }
                 }
-                Group(R.string.reader_quality) {
-                    Chip(prefs.quality == ImageQuality.Full, R.string.reader_quality_full) { onChange { it.copy(quality = ImageQuality.Full) } }
-                    Chip(prefs.quality == ImageQuality.Saver, R.string.reader_quality_saver) { onChange { it.copy(quality = ImageQuality.Saver) } }
+                Group(R.string.reader_fit) {
+                    Chip(prefs.fit == ReaderFit.Width, R.string.reader_fit_width) {
+                        onChange { it.copy(fit = ReaderFit.Width) }
+                    }
+                    Chip(prefs.fit == ReaderFit.Height, R.string.reader_fit_height) {
+                        onChange { it.copy(fit = ReaderFit.Height) }
+                    }
                 }
+                Group(R.string.reader_quality) {
+                    Chip(prefs.quality == ImageQuality.Full, R.string.reader_quality_full) {
+                        onChange { it.copy(quality = ImageQuality.Full) }
+                    }
+                    Chip(prefs.quality == ImageQuality.Saver, R.string.reader_quality_saver) {
+                        onChange { it.copy(quality = ImageQuality.Saver) }
+                    }
+                }
+
+                Text(
+                    stringResource(R.string.reader_zoom, (prefs.zoom * 100).roundToInt()),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Slider(
+                    value = prefs.zoom,
+                    onValueChange = { v -> onChange { it.copy(zoom = (v * 10).roundToInt() / 10f) } },
+                    valueRange = ReaderPrefs.ZOOM_MIN..ReaderPrefs.ZOOM_MAX,
+                    steps = ((ReaderPrefs.ZOOM_MAX - ReaderPrefs.ZOOM_MIN) / 0.1f).toInt() - 1,
+                )
             } else {
                 Text(stringResource(R.string.reader_font_size, prefs.novelFontSp), style = MaterialTheme.typography.titleSmall)
                 Slider(
@@ -71,10 +102,51 @@ fun ReaderSettingsSheet(
                     Switch(checked = prefs.novelSerif, onCheckedChange = { v -> onChange { it.copy(novelSerif = v) } })
                 }
             }
+
             Group(R.string.reader_theme) {
                 Chip(prefs.theme == ReaderTheme.Dark, R.string.reader_theme_dark) { onChange { it.copy(theme = ReaderTheme.Dark) } }
                 Chip(prefs.theme == ReaderTheme.Light, R.string.reader_theme_light) { onChange { it.copy(theme = ReaderTheme.Light) } }
                 Chip(prefs.theme == ReaderTheme.Sepia, R.string.reader_theme_sepia) { onChange { it.copy(theme = ReaderTheme.Sepia) } }
+            }
+
+            // Auto-scroll solo tiene sentido en vertical (como en la web)
+            val autoEnabled = prefs.mode == ReaderMode.Vertical && !isNovel
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.reader_auto_scroll))
+                    Text(
+                        if (autoEnabled) stringResource(R.string.reader_auto_scroll_hint)
+                        else stringResource(R.string.reader_auto_scroll_vertical_only),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(
+                    checked = prefs.autoScroll && autoEnabled,
+                    enabled = autoEnabled,
+                    onCheckedChange = { v -> onChange { it.copy(autoScroll = v) } },
+                )
+            }
+            if (prefs.autoScroll && autoEnabled) {
+                val approxPx = (prefs.scrollSpeed * 1.3).roundToInt()
+                Text(stringResource(R.string.reader_scroll_speed, prefs.scrollSpeed, approxPx), style = MaterialTheme.typography.titleSmall)
+                Slider(
+                    value = prefs.scrollSpeed.toFloat(),
+                    onValueChange = { v -> onChange { it.copy(scrollSpeed = v.toInt()) } },
+                    valueRange = ReaderPrefs.SPEED_MIN.toFloat()..ReaderPrefs.SPEED_MAX.toFloat(),
+                )
+            }
+
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.reader_immersive))
+                    Text(stringResource(R.string.reader_immersive_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Switch(checked = prefs.immersive, onCheckedChange = { v -> onChange { it.copy(immersive = v) } })
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(stringResource(R.string.reader_keep_screen_on), modifier = Modifier.weight(1f))
+                Switch(checked = prefs.keepScreenOn, onCheckedChange = { v -> onChange { it.copy(keepScreenOn = v) } })
             }
         }
     }

@@ -203,7 +203,7 @@ fun OnboardingScreen(settings: SettingsStore, onFinished: () -> Unit) {
     Text(stringResource(res), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
 
 @Composable private fun Body(res: Int) =
-    Text(stringResource(res), style = MaterialTheme.typography.bodyLarge)
+    Text(stringResource(res), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
 
 private fun folderDisplayName(context: Context, uriString: String): String? =
     runCatching { DocumentFile.fromTreeUri(context, Uri.parse(uriString))?.name }.getOrNull()

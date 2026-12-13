@@ -1,6 +1,7 @@
 package com.lyria.reader.ui.reader
 
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -41,6 +43,8 @@ import com.lyria.reader.R
 import com.lyria.reader.domain.Chapter
 import com.lyria.reader.domain.Neighbors
 import com.lyria.reader.domain.ReadingProgress
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /** Una página. Mientras carga reserva altura (evita componer cientos de imágenes a la vez); si falla, permite reintentar. */
@@ -101,6 +105,10 @@ fun VerticalImages(
     onPosition: (index: Int, offsetPx: Int, percent: Int) -> Unit,
     onOpenChapter: (Chapter) -> Unit,
     onTap: () -> Unit,
+    contentScale: ContentScale = ContentScale.FillWidth,
+    zoom: Float = 1f,
+    autoScroll: Boolean = false,
+    scrollSpeed: Int = 30,
 ) {
     val listState = rememberLazyListState(
         initialFirstVisibleItemIndex = startIndex.coerceIn(0, urls.size),
@@ -116,12 +124,21 @@ fun VerticalImages(
             onPosition(i.coerceAtMost(urls.lastIndex.coerceAtLeast(0)), o, percent)
         }
     }
+    LaunchedEffect(autoScroll, scrollSpeed, urls.size) {
+        if (!autoScroll || urls.isEmpty()) return@LaunchedEffect
+        val pxPerSec = (scrollSpeed * 1.3f).coerceAtLeast(8f)
+        while (isActive) {
+            listState.scrollBy(pxPerSec / 30f)
+            delay(33)
+        }
+    }
+
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures(onTap = { onTap() }) },
     ) {
         itemsIndexed(urls, key = { i, u -> "$i|$u" }) { i, url ->
-            PageImage(url, i + 1, ContentScale.FillWidth, Modifier.fillMaxWidth())
+            PageImage(url, i + 1, contentScale, Modifier.fillMaxWidth().graphicsLayer { scaleX = zoom; scaleY = zoom; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f) })
         }
         item(key = "end") { ChapterEndNav(neighbors, onOpenChapter) }
     }
@@ -137,6 +154,8 @@ fun PagedImages(
     onPosition: (index: Int, offsetPx: Int, percent: Int) -> Unit,
     onOpenChapter: (Chapter) -> Unit,
     onTap: () -> Unit,
+    contentScale: ContentScale = ContentScale.Fit,
+    zoom: Float = 1f,
 ) {
     // Una página extra al final con la navegación entre capítulos.
     val pagerState = rememberPagerState(initialPage = startIndex.coerceIn(0, urls.size)) { urls.size + 1 }
@@ -170,7 +189,7 @@ fun PagedImages(
         HorizontalPager(state = pagerState, reverseLayout = rtl, beyondViewportPageCount = 1, modifier = Modifier.fillMaxSize()) { page ->
             if (page < urls.size) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    PageImage(urls[page], page + 1, ContentScale.Fit, Modifier.fillMaxSize())
+                    PageImage(urls[page], page + 1, contentScale, Modifier.fillMaxSize().graphicsLayer { scaleX = zoom; scaleY = zoom })
                 }
             } else {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { ChapterEndNav(neighbors, onOpenChapter) }

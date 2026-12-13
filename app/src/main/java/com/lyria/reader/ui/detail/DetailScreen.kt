@@ -2,6 +2,8 @@ package com.lyria.reader.ui.detail
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -98,12 +100,18 @@ fun DetailScreen(workId: String, onBack: () -> Unit, onOpenChapter: (mangaId: St
             when (val s = state) {
                 UiState.Loading -> LoadingBox()
                 is UiState.Failed -> ErrorState(s.error, onRetry = vm::load)
-                is UiState.Content -> WorkContent(s.data, favorite, resume?.let { it.chapterId to it.chapterNumber }, readIds, vm::toggleFavorite) { onOpenChapter(workId, it) }
+                is UiState.Content -> WorkContent(
+                    s.data, favorite, resume?.let { it.chapterId to it.chapterNumber }, readIds,
+                    onToggleFavorite = vm::toggleFavorite,
+                    onOpenChapter = { onOpenChapter(workId, it) },
+                    onMarkBatch = { ids, read -> vm.markBatchRead(ids, read) },
+                )
             }
         }
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun WorkContent(
     work: Work,
@@ -112,9 +120,25 @@ private fun WorkContent(
     readIds: Set<String>,
     onToggleFavorite: () -> Unit,
     onOpenChapter: (String) -> Unit,
+    onMarkBatch: (Collection<String>, Boolean) -> Unit,
 ) {
     val chapters = remember(work) { ChapterOrdering.forDisplay(work.chapters) }
     var expanded by rememberSaveable { mutableStateOf(false) }
+    var selectionMode by rememberSaveable { mutableStateOf(false) }
+    var selected by rememberSaveable { mutableStateOf(setOf<String>()) }
+
+    fun toggleSelect(id: String) {
+        selected = if (id in selected) selected - id else selected + id
+        if (selected.isEmpty()) selectionMode = false
+    }
+    fun enterSelection(id: String) {
+        selectionMode = true
+        selected = selected + id
+    }
+    fun clearSelection() {
+        selectionMode = false
+        selected = emptySet()
+    }
 
     LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
@@ -181,14 +205,80 @@ private fun WorkContent(
                 )
             }
         }
+        if (selectionMode) {
+            item {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            stringResource(R.string.selection_count, selected.size),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Text(
+                            stringResource(R.string.selection_cancel),
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.clickable { clearSelection() },
+                        )
+                    }
+                    Row(
+                        Modifier.fillMaxWidth().padding(top = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text(
+                            stringResource(R.string.selection_mark_read),
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.clickable {
+                                onMarkBatch(selected, true)
+                                clearSelection()
+                            },
+                        )
+                        Text(
+                            stringResource(R.string.selection_mark_unread),
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.clickable {
+                                onMarkBatch(selected, false)
+                                clearSelection()
+                            },
+                        )
+                        Text(
+                            stringResource(R.string.selection_select_all),
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.clickable {
+                                selected = chapters.map { it.id }.toSet()
+                            },
+                        )
+                    }
+                }
+            }
+        }
         items(chapters, key = { it.id }) { ch ->
-            Column(Modifier.fillMaxWidth().clickable { onOpenChapter(ch.id) }.padding(horizontal = 16.dp, vertical = 10.dp)) {
+            val isSelected = ch.id in selected
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .combinedClickable(
+                        onClick = {
+                            if (selectionMode) toggleSelect(ch.id)
+                            else onOpenChapter(ch.id)
+                        },
+                        onLongClick = {
+                            if (!selectionMode) enterSelection(ch.id)
+                            else toggleSelect(ch.id)
+                        },
+                    )
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+            ) {
                 Text(
                     buildString {
+                        if (isSelected) append("✓ ")
                         append(stringResource(R.string.detail_chapter_label, ch.number))
                         if (ch.title.isNotBlank()) append(" — ").append(ch.title)
                     },
                     style = MaterialTheme.typography.bodyLarge,
+                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
                     listOfNotNull(

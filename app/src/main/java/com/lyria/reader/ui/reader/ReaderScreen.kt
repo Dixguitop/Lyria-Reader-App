@@ -39,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -143,15 +144,25 @@ private fun ReaderBody(
     val pos = remember { intArrayOf(data.start.index, data.start.offsetPx) }
     val view = LocalView.current
 
-    // Oculta/restaura las barras del sistema junto con los controles.
-    DisposableEffect(controls) {
+    // Barras del sistema: se ocultan si modo inmersivo y controles escondidos (paridad web).
+    DisposableEffect(controls, prefs.immersive) {
         val window = view.context.findActivity()?.window
         val controller = window?.let { WindowCompat.getInsetsController(it, view) }
-        if (controls) controller?.show(WindowInsetsCompat.Type.systemBars()) else {
+        val hideBars = prefs.immersive && !controls
+        if (hideBars) {
             controller?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             controller?.hide(WindowInsetsCompat.Type.systemBars())
+        } else {
+            controller?.show(WindowInsetsCompat.Type.systemBars())
         }
         onDispose { controller?.show(WindowInsetsCompat.Type.systemBars()) }
+    }
+
+    DisposableEffect(prefs.keepScreenOn) {
+        val window = view.context.findActivity()?.window
+        if (prefs.keepScreenOn) window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        else window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        onDispose { window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
     }
 
     val onPosition: (Int, Int, Int) -> Unit = { i, o, p ->
@@ -172,11 +183,21 @@ private fun ReaderBody(
             )
             is ChapterContent.Images -> {
                 val urls = c.urls(prefs.quality == com.lyria.reader.core.datastore.ImageQuality.Saver)
-                key(prefs.mode, prefs.rtl, urls) {
+                key(prefs.mode, prefs.rtl, prefs.fit, prefs.zoom, prefs.autoScroll, urls) {
                     if (prefs.mode == ReaderMode.Vertical) {
-                        VerticalImages(urls, pos[0], pos[1], data.neighbors, onPosition, openChapter, toggle)
+                        VerticalImages(
+                    urls, pos[0], pos[1], data.neighbors, onPosition, openChapter, toggle,
+                    contentScale = if (prefs.fit == com.lyria.reader.core.datastore.ReaderFit.Height) androidx.compose.ui.layout.ContentScale.FillHeight else androidx.compose.ui.layout.ContentScale.FillWidth,
+                    zoom = prefs.zoom,
+                    autoScroll = prefs.autoScroll,
+                    scrollSpeed = prefs.scrollSpeed,
+                )
                     } else {
-                        PagedImages(urls, pos[0], prefs.rtl, data.neighbors, onPosition, openChapter, toggle)
+                        PagedImages(
+                    urls, pos[0], prefs.rtl, data.neighbors, onPosition, openChapter, toggle,
+                    contentScale = if (prefs.fit == com.lyria.reader.core.datastore.ReaderFit.Height) androidx.compose.ui.layout.ContentScale.FillHeight else androidx.compose.ui.layout.ContentScale.Fit,
+                    zoom = prefs.zoom,
+                )
                     }
                 }
             }

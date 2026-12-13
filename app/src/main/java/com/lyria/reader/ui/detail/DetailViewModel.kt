@@ -76,4 +76,23 @@ class DetailViewModel(
         }
     }
 
+
+
+    fun markBatchRead(chapterIds: Collection<String>, read: Boolean) {
+        if (chapterIds.isEmpty()) return
+        if (auth.state.value !is SessionState.LoggedIn) {
+            _messages.tryEmit(R.string.login_for_progress)
+            return
+        }
+        viewModelScope.launch {
+            val r = progress.markBatch(workId, chapterIds, read)
+            if (r is ApiResult.Success) {
+                // Refrescar ids del servidor
+                (progress.readIds(workId) as? ApiResult.Success)?.data?.let { serverRead.value = it }
+                _messages.tryEmit(if (read) R.string.selection_marked_read else R.string.selection_marked_unread)
+            } else {
+                _messages.tryEmit(R.string.selection_mark_error)
+            }
+        }
+    }
 }

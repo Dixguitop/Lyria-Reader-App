@@ -169,4 +169,82 @@
     <string name="reader_theme_sepia">Sepia</string>
     <string name="reader_font_size">Tamaño del texto: %1$d</string>
     <string name="reader_serif">Letra con serifa</string>
+
+
+    <!-- Navegación / Drawer -->
+    <string name="menu">Menú</string>
+    <string name="close">Cerrar</string>
+    <string name="drawer_explore">Explorar</string>
+    <string name="drawer_personalization">Personalización</string>
+    <string name="drawer_settings">Configuración</string>
+    <string name="drawer_lyria_ai">Lyria AI</string>
+    <string name="drawer_info">Información</string>
+    <string name="drawer_downloads">Descargas</string>
+
+    <!-- Perfil ampliado -->
+    <string name="profile_edit">Editar perfil</string>
+    <string name="profile_username">Nombre de usuario</string>
+    <string name="profile_bio">Biografía</string>
+    <string name="profile_title">Título activo</string>
+    <string name="profile_save">Guardar cambios</string>
+    <string name="profile_saving">Guardando…</string>
+    <string name="profile_saved">Guardado</string>
+    <string name="profile_rank">Rango: %1$s</string>
+    <string name="profile_stats">Estadísticas</string>
+    <string name="profile_chapters_read">Capítulos leídos</string>
+    <string name="profile_works_completed">Obras completadas</string>
+    <string name="profile_favorites">Favoritos</string>
+    <string name="profile_xp">Experiencia</string>
+
+    <!-- Selección múltiple de capítulos -->
+    <string name="selection_mode">Selección</string>
+    <string name="selection_count">%1$d seleccionados</string>
+    <string name="selection_cancel">Cancelar</string>
+    <string name="selection_mark_read">Marcar leídos</string>
+    <string name="selection_mark_unread">Marcar no leídos</string>
+    <string name="selection_select_all">Seleccionar todos</string>
+
+    <!-- Personalización -->
+    <string name="personalization_title">Personalización</string>
+    <string name="personalization_appearance">Apariencia</string>
+    <string name="personalization_reader">Preferencias del lector</string>
+    <string name="personalization_coming">Más opciones de personalización se añadirán en próximas actualizaciones.</string>
+
+    <!-- Lyria AI sección -->
+    <string name="lyria_ai_title">Lyria AI</string>
+    <string name="lyria_ai_coming">El asistente y sus opciones avanzadas (proveedor, voz, historial) se completarán en la Fase 6.</string>
+
+    <string name="login_for_progress">Inicia sesión para marcar capítulos como leídos.</string>
+    <string name="selection_marked_read">Capítulos marcados como leídos</string>
+    <string name="selection_marked_unread">Capítulos marcados como no leídos</string>
+    <string name="selection_mark_error">No se pudo actualizar el progreso</string>
+    <string name="profile_edit_hint">Los cambios se guardan en tu cuenta</string>
+    <string name="profile_username_rules">3–20 caracteres: letras, números y _</string>
+    <string name="profile_bio_limit">Máximo 300 caracteres</string>
+    <string name="profile_error">No se pudieron guardar los cambios</string>
+    <string name="profile_pick_avatar">Cambiar foto</string>
+
+
+    <string name="reader_fit">Ajuste</string>
+    <string name="reader_fit_width">Ancho</string>
+    <string name="reader_fit_height">Alto</string>
+    <string name="reader_zoom">Zoom: %1$d%%</string>
+    <string name="reader_auto_scroll">Desplazamiento automático</string>
+    <string name="reader_auto_scroll_hint">Avanza solo mientras lees</string>
+    <string name="reader_auto_scroll_vertical_only">Disponible en modo Vertical</string>
+    <string name="reader_scroll_speed">Velocidad %1$d · ~%2$d px/s</string>
+    <string name="reader_immersive">Modo inmersivo</string>
+    <string name="reader_immersive_hint">Oculta barras del sistema. Toca para mostrar controles.</string>
+    <string name="reader_keep_screen_on">Mantener pantalla encendida</string>
+    <string name="personalization_themes">Temas</string>
+    <string name="personalization_themes_hint">Paleta de colores de toda la app</string>
+    <string name="personalization_amoled">Modo AMOLED</string>
+    <string name="personalization_amoled_hint">Negro puro para pantallas OLED</string>
+    <string name="personalization_density">Densidad</string>
+    <string name="personalization_density_compact">Compacta</string>
+    <string name="personalization_density_comfortable">Cómoda</string>
+    <string name="personalization_density_spacious">Amplia</string>
+    <string name="personalization_reader_defaults">Preferencias del lector</string>
+    <string name="personalization_reader_defaults_hint">Valores por defecto al abrir un capítulo</string>
+
 </resources>

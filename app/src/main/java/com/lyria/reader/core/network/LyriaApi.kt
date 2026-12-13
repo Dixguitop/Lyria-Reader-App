@@ -2,6 +2,7 @@ package com.lyria.reader.core.network
 
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
@@ -36,4 +37,22 @@ interface LyriaApi {
 
     /** Ids de capítulos leídos de una obra (requiere sesión). */
     @GET("progreso/{mangaId}") suspend fun readChapters(@Path("mangaId") mangaId: String): List<String>
+
+    /** Marca o desmarca varios capítulos de una obra (requiere sesión). */
+    @POST("progreso/lote") suspend fun markReadBatch(@Body body: ProgressBatchBody): ProgressBatchResponse
+
+    /** Actualiza username, bio, avatar (data URL) o activeTitle. */
+    @PATCH("auth/profile") suspend fun updateProfile(@Body body: UpdateProfileBody): ProfileUpdateResponse
+
+    /** Estadísticas, logros, títulos y actividad del perfil. */
+    @GET("perfil/resumen") suspend fun profileResumen(
+        @Query("tz") tz: Int? = null,
+        @Query("dias") dias: Int? = null,
+    ): ProfileResumenDto
+
+    /** Desbloquea logros/títulos cumplidos y suma XP de recompensa. */
+    @POST("perfil/sincronizar") suspend fun profileSync(
+        @Query("tz") tz: Int? = null,
+        @Query("dias") dias: Int? = null,
+    ): ProfileSyncResponse
 }

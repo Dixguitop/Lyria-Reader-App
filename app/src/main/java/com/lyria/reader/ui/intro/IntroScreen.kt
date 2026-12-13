@@ -1,6 +1,10 @@
 package com.lyria.reader.ui.intro
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -21,16 +25,24 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.lyria.reader.R
+import com.lyria.reader.ui.theme.LyriaBlack
+import com.lyria.reader.ui.theme.LyriaRed
+import com.lyria.reader.ui.theme.LyriaRedDark
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 private data class IntroUi(val loaded: Boolean, val res: Int?)
 
-private const val AUTO_ADVANCE_MS = 2500L
+private const val AUTO_ADVANCE_MS = 2800L
 
 @Composable
 fun IntroScreen(session: IntroSession, onFinish: () -> Unit) {
@@ -38,18 +50,48 @@ fun IntroScreen(session: IntroSession, onFinish: () -> Unit) {
         value = IntroUi(loaded = true, res = session.imageRes.await())
     }
 
-    // Avanza solo tras mostrar la imagen un momento; tocar la pantalla lo adelanta.
+    val imageAlpha = remember { Animatable(0f) }
+    val imageScale = remember { Animatable(0.88f) }
+    val titleAlpha = remember { Animatable(0f) }
+    val titleOffset = remember { Animatable(24f) }
+    val hintAlpha = remember { Animatable(0f) }
+
     LaunchedEffect(ui.loaded) {
-        if (ui.loaded) {
-            delay(AUTO_ADVANCE_MS)
-            onFinish()
+        if (!ui.loaded) return@LaunchedEffect
+        // Secuencia de entrada
+        launch {
+            imageAlpha.animateTo(1f, tween(700, easing = FastOutSlowInEasing))
         }
+        launch {
+            imageScale.animateTo(1f, tween(800, easing = FastOutSlowInEasing))
+        }
+        delay(350)
+        launch {
+            titleAlpha.animateTo(1f, tween(500, easing = FastOutSlowInEasing))
+        }
+        launch {
+            titleOffset.animateTo(0f, tween(500, easing = FastOutSlowInEasing))
+        }
+        delay(250)
+        launch {
+            hintAlpha.animateTo(1f, tween(400))
+        }
+        delay(AUTO_ADVANCE_MS)
+        onFinish()
     }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onFinish() }
+            .background(
+                Brush.verticalGradient(
+                    listOf(LyriaBlack, LyriaRedDark.copy(alpha = 0.35f), LyriaBlack),
+                ),
+            )
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+            ) { onFinish() }
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(24.dp),
     ) {
@@ -62,20 +104,30 @@ fun IntroScreen(session: IntroSession, onFinish: () -> Unit) {
             if (res != null) {
                 Image(
                     painter = painterResource(res),
-                    contentDescription = null, // decorativa
+                    contentDescription = null,
                     contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .alpha(imageAlpha.value)
+                        .scale(imageScale.value),
                 )
+            } else {
+                Box(Modifier.weight(1f))
             }
             Text(
                 stringResource(R.string.app_name),
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Black),
+                color = LyriaRed,
+                modifier = Modifier
+                    .alpha(titleAlpha.value)
+                    .padding(top = titleOffset.value.dp),
             )
             Text(
                 stringResource(R.string.welcome_tap_continue),
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.alpha(hintAlpha.value),
             )
         }
     }

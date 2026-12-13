@@ -3,15 +3,25 @@ package com.lyria.reader.ui
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -23,12 +33,14 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.lyria.reader.core.AppContainer
+import com.lyria.reader.data.SessionState
 import com.lyria.reader.ui.common.LocalContainer
 import com.lyria.reader.ui.detail.DetailScreen
 import com.lyria.reader.ui.home.HomeScreen
 import com.lyria.reader.ui.intro.IntroScreen
 import com.lyria.reader.ui.library.LibraryScreen
 import com.lyria.reader.ui.navigation.Routes
+import com.lyria.reader.ui.navigation.SideDrawer
 import com.lyria.reader.ui.navigation.TopLevel
 import com.lyria.reader.ui.onboarding.OnboardingScreen
 import com.lyria.reader.ui.profile.ProfileScreen
@@ -36,16 +48,16 @@ import com.lyria.reader.ui.reader.ReaderScreen
 import com.lyria.reader.ui.screens.NotReadyScreen
 import com.lyria.reader.ui.search.SearchScreen
 import com.lyria.reader.ui.settings.SettingsScreen
+import com.lyria.reader.ui.settings.PersonalizationScreen
+import com.lyria.reader.R
 
 @Composable
 fun LyriaRoot(container: AppContainer) {
     CompositionLocalProvider(LocalContainer provides container) {
         val introDismissed by container.introDismissed.collectAsStateWithLifecycle()
-        // null mientras se lee DataStore: evita parpadear el onboarding a quien ya lo completó.
         val onboardingDone by container.settingsStore.onboardingDone
             .collectAsStateWithLifecycle(initialValue = null)
 
-        // Restaura la sesión (si hay token) una vez por proceso.
         LaunchedEffect(Unit) { container.authRepository.restore() }
 
         when {
@@ -57,67 +69,132 @@ fun LyriaRoot(container: AppContainer) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MainScaffold() {
+    val container = LocalContainer.current
     val nav = rememberNavController()
     val backStack by nav.currentBackStackEntryAsState()
     val current = backStack?.destination?.route
     val showBar = TopLevel.entries.any { it.route == current }
+    var drawerOpen by remember { mutableStateOf(false) }
 
-    Scaffold(
-        bottomBar = {
-            if (showBar) {
-                NavigationBar {
-                    TopLevel.entries.forEach { item ->
-                        NavigationBarItem(
-                            selected = current == item.route,
-                            onClick = {
-                                nav.navigate(item.route) {
-                                    popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = { Icon(item.icon, contentDescription = stringResource(item.label)) },
-                            label = { Text(stringResource(item.label)) },
-                        )
+    val session by container.authRepository.state.collectAsStateWithLifecycle()
+    val user = (session as? SessionState.LoggedIn)?.user
+
+    Box(Modifier.fillMaxSize()) {
+        Scaffold(
+            topBar = {
+                if (showBar) {
+                    TopAppBar(
+                        title = {
+                            Text(
+                                "Lyria",
+                                style = MaterialTheme.typography.titleLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        },
+                        navigationIcon = {
+                            IconButton(onClick = { drawerOpen = true }) {
+                                Icon(Icons.Filled.Menu, contentDescription = stringResource(R.string.menu))
+                            }
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = MaterialTheme.colorScheme.background,
+                        ),
+                    )
+                }
+            },
+            bottomBar = {
+                if (showBar) {
+                    NavigationBar {
+                        TopLevel.entries.forEach { item ->
+                            NavigationBarItem(
+                                selected = current == item.route,
+                                onClick = {
+                                    nav.navigate(item.route) {
+                                        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                },
+                                icon = { Icon(item.icon, contentDescription = stringResource(item.label)) },
+                                label = { Text(stringResource(item.label)) },
+                            )
+                        }
                     }
                 }
+            },
+        ) { padding ->
+            val openWork: (String) -> Unit = { id -> nav.navigate(Routes.work(id)) }
+            val openChapter: (String, String) -> Unit = { m, c -> nav.navigate(Routes.reader(m, c)) }
+            NavHost(nav, startDestination = TopLevel.Home.route, modifier = Modifier.padding(padding)) {
+                composable(TopLevel.Home.route) { HomeScreen(openWork, openChapter) }
+                composable(TopLevel.Search.route) { SearchScreen(openWork) }
+                composable(TopLevel.Library.route) { LibraryScreen(openWork) }
+                composable(TopLevel.Profile.route) {
+                    ProfileScreen(onOpenSettings = { nav.navigate(Routes.SETTINGS) })
+                }
+                composable(Routes.DOWNLOADS) {
+                    NotReadyScreen(stringResource(R.string.nav_downloads), "5")
+                }
+                composable(Routes.PERSONALIZATION) {
+                    PersonalizationScreen(onBack = { nav.popBackStack() })
+                }
+                composable(Routes.LYRIA_AI) {
+                    SettingsScreen(onBack = { nav.popBackStack() }, section = "lyria_ai")
+                }
+                composable(Routes.INFO) {
+                    NotReadyScreen(stringResource(R.string.drawer_info), "3")
+                }
+                composable(Routes.WORK, arguments = listOf(navArgument("id") { type = NavType.StringType })) { entry ->
+                    DetailScreen(
+                        workId = entry.arguments?.getString("id").orEmpty(),
+                        onBack = { nav.popBackStack() },
+                        onOpenChapter = openChapter,
+                    )
+                }
+                composable(
+                    Routes.READER,
+                    arguments = listOf(
+                        navArgument("mangaId") { type = NavType.StringType },
+                        navArgument("chapterId") { type = NavType.StringType },
+                    ),
+                ) { entry ->
+                    val mangaId = entry.arguments?.getString("mangaId").orEmpty()
+                    ReaderScreen(
+                        mangaId = mangaId,
+                        chapterId = entry.arguments?.getString("chapterId").orEmpty(),
+                        onBack = { nav.popBackStack() },
+                        onOpenChapter = { ch ->
+                            nav.navigate(Routes.reader(mangaId, ch.id)) {
+                                popUpTo(Routes.READER) { inclusive = true }
+                            }
+                        },
+                    )
+                }
+                composable(Routes.SETTINGS) {
+                    SettingsScreen(onBack = { nav.popBackStack() })
+                }
             }
-        },
-    ) { padding ->
-        val openWork: (String) -> Unit = { id -> nav.navigate(Routes.work(id)) }
-        val openChapter: (String, String) -> Unit = { m, c -> nav.navigate(Routes.reader(m, c)) }
-        NavHost(nav, startDestination = TopLevel.Home.route, modifier = Modifier.padding(padding)) {
-            composable(TopLevel.Home.route) { HomeScreen(openWork, openChapter) }
-            composable(TopLevel.Search.route) { SearchScreen(openWork) }
-            composable(TopLevel.Library.route) { LibraryScreen(openWork) }
-            composable(TopLevel.Downloads.route) {
-                NotReadyScreen(stringResource(TopLevel.Downloads.label), TopLevel.Downloads.phase)
-            }
-            composable(TopLevel.Profile.route) { ProfileScreen(onOpenSettings = { nav.navigate(Routes.SETTINGS) }) }
-            composable(Routes.WORK, arguments = listOf(navArgument("id") { type = NavType.StringType })) { entry ->
-                DetailScreen(workId = entry.arguments?.getString("id").orEmpty(), onBack = { nav.popBackStack() }, onOpenChapter = openChapter)
-            }
-            composable(
-                Routes.READER,
-                arguments = listOf(
-                    navArgument("mangaId") { type = NavType.StringType },
-                    navArgument("chapterId") { type = NavType.StringType },
-                ),
-            ) { entry ->
-                val mangaId = entry.arguments?.getString("mangaId").orEmpty()
-                ReaderScreen(
-                    mangaId = mangaId,
-                    chapterId = entry.arguments?.getString("chapterId").orEmpty(),
-                    onBack = { nav.popBackStack() },
-                    // Cambiar de capítulo sustituye al actual en la pila (Atrás vuelve a la ficha, no al capítulo anterior).
-                    onOpenChapter = { ch ->
-                        nav.navigate(Routes.reader(mangaId, ch.id)) { popUpTo(Routes.READER) { inclusive = true } }
-                    },
-                )
-            }
-            composable(Routes.SETTINGS) { SettingsScreen(onBack = { nav.popBackStack() }) }
         }
+
+        SideDrawer(
+            open = drawerOpen,
+            user = user,
+            onClose = { drawerOpen = false },
+            onOpenProfile = {
+                nav.navigate(TopLevel.Profile.route) {
+                    popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                    launchSingleTop = true
+                    restoreState = true
+                }
+            },
+            onNavigate = { route ->
+                nav.navigate(route) {
+                    launchSingleTop = true
+                }
+            },
+        )
     }
 }
