@@ -1,0 +1,39 @@
+package com.lyria.reader.core.network
+
+import retrofit2.http.Body
+import retrofit2.http.GET
+import retrofit2.http.POST
+import retrofit2.http.Path
+import retrofit2.http.Query
+
+/** Solo endpoints verificados y necesarios en Fase 1. El catálogo y el resto se añaden en Fase 3. */
+interface LyriaApi {
+    @GET("app/version") suspend fun appVersion(): AppVersionDto
+    @POST("auth/solicitar-codigo") suspend fun requestCode(@Body body: RequestCodeBody): RequestCodeResponse
+    @POST("auth/verificar-codigo") suspend fun verifyCode(@Body body: VerifyCodeBody): VerifyCodeResponse
+    @GET("auth/me") suspend fun me(): MeResponse
+
+    /** Sin paginación en el servidor: `limit` máx. 200, sin offset. Géneros: ver LYRIA_API_INTEGRATION (filtro roto en servidor). */
+    @GET("manhwa") suspend fun catalog(
+        @Query("title") title: String? = null,
+        @Query("origin") origin: String? = null,
+        @Query("status") status: String? = null,
+        @Query("demographic") demographic: String? = null,
+        @Query("sort") sort: String? = null,
+        @Query("limit") limit: Int? = null,
+    ): CatalogResponse
+
+    @GET("manhwa/{id}") suspend fun work(@Path("id") id: String): MangaDto
+
+    @GET("listas/biblioteca") suspend fun library(): Map<String, List<LibraryItemDto>>
+    @POST("listas/favorito") suspend fun setFavorite(@Body body: FavoriteBody): FavoriteResponse
+
+    @GET("manhwa/{id}/chapter/{chapter}")
+    suspend fun chapterPages(@Path("id") id: String, @Path("chapter") chapter: String): ChapterPagesDto
+
+    /** Marca un capítulo como leído (requiere sesión). La respuesta no se usa. */
+    @POST("progreso") suspend fun markRead(@Body body: ProgressBody)
+
+    /** Ids de capítulos leídos de una obra (requiere sesión). */
+    @GET("progreso/{mangaId}") suspend fun readChapters(@Path("mangaId") mangaId: String): List<String>
+}

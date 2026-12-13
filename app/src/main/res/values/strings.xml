@@ -1,0 +1,172 @@
+<resources>
+    <string name="app_name">Lyria Reader</string>
+    <string name="nav_home">Inicio</string>
+    <string name="nav_search">Buscar</string>
+    <string name="nav_library">Biblioteca</string>
+    <string name="nav_downloads">Descargas</string>
+    <string name="nav_profile">Perfil</string>
+    <string name="not_ready_title">Aún no disponible</string>
+    <string name="not_ready_body">Esta sección se implementará en la fase %1$s.</string>
+
+    <string name="welcome_tap_continue">Toca para continuar</string>
+
+    <string name="ob_step">Paso %1$d de %2$d</string>
+    <string name="ob_next">Siguiente</string>
+    <string name="ob_back">Atrás</string>
+    <string name="ob_skip">Más tarde</string>
+    <string name="ob_finish">Entrar</string>
+
+    <string name="ob_welcome_title">Bienvenido a Lyria Reader</string>
+    <string name="ob_welcome_body">Tu lector de manga, manhwa y manhua, nativo para Android. Vamos a dejarlo listo en unos pasos.</string>
+
+    <string name="ob_features_title">Qué podrás hacer</string>
+    <string name="ob_feature_read">Leer con un lector pensado para el móvil.</string>
+    <string name="ob_feature_library">Organizar tu biblioteca, favoritos e historial.</string>
+    <string name="ob_feature_download">Descargar capítulos en tu dispositivo y leerlos sin conexión.</string>
+    <string name="ob_feature_ai">Pedirle cosas a Lyria AI, tu asistente.</string>
+
+    <string name="ob_folder_title">Carpeta de descargas</string>
+    <string name="ob_folder_body">Los capítulos que descargues se guardan en tu dispositivo, en la carpeta que elijas. Nunca se suben a ningún servidor.</string>
+    <string name="ob_folder_pick">Elegir carpeta</string>
+    <string name="ob_folder_change">Cambiar carpeta</string>
+    <string name="ob_folder_selected">Carpeta elegida: %1$s</string>
+    <string name="ob_folder_error">No se pudo usar esa carpeta (sin permiso de escritura). Elige otra.</string>
+    <string name="ob_folder_later">Puedes elegirla más tarde; la necesitarás para descargar.</string>
+
+    <string name="ob_genres_title">Tus géneros favoritos</string>
+    <string name="ob_genres_body">Opcional. Se guardan solo en este dispositivo y servirán para sugerirte obras.</string>
+
+    <string name="ob_ai_title">Lyria AI</string>
+    <string name="ob_ai_body">Lyria AI es un asistente al que puedes escribir (o hablar, según el proveedor). Con tu permiso puede:</string>
+    <string name="ob_ai_can_1">Buscar obras en el catálogo y abrir fichas y capítulos.</string>
+    <string name="ob_ai_can_2">Llevarte a secciones de la app.</string>
+    <string name="ob_ai_can_3">Proponer añadir favoritos o cambiar el estado de lectura: siempre te pide confirmación antes.</string>
+    <string name="ob_ai_privacy">Tus mensajes se envían a través del servidor de Lyria al proveedor de IA configurado (por ejemplo Gemini u OpenAI) y quedan sujetos a sus políticas. Podrás revocar este permiso desde Ajustes.</string>
+    <string name="ob_ai_accept">Activar Lyria AI</string>
+    <string name="ob_ai_decline">Ahora no</string>
+    <string name="ob_ai_accepted">Lyria AI activada.</string>
+    <string name="ob_ai_declined">Lyria AI desactivada.</string>
+
+    <string name="ob_done_title">Todo listo</string>
+    <string name="ob_done_body">Puedes cambiar estas opciones cuando quieras desde Ajustes.</string>
+
+    <!-- Comunes -->
+    <string name="retry">Reintentar</string>
+    <string name="back">Atrás</string>
+    <string name="error_network">Sin conexión, o el servidor está despertando. Reintenta en unos segundos.</string>
+    <string name="error_session">Tu sesión expiró. Inicia sesión de nuevo.</string>
+    <string name="error_rate_limited">Demasiadas solicitudes. Espera un momento y reintenta.</string>
+    <string name="error_rate_limited_secs">Demasiadas solicitudes. Reintenta en %1$d s.</string>
+    <string name="error_http">Error %1$d: %2$s</string>
+    <string name="maintenance_title">En mantenimiento</string>
+    <string name="maintenance_body">Estamos realizando algunas mejoras. Vuelve en un rato.</string>
+
+    <!-- Home -->
+    <string name="shelf_trending">Populares</string>
+    <string name="shelf_latest">Últimas actualizaciones</string>
+    <string name="shelf_top_rated">Mejor valoradas</string>
+    <string name="shelf_new">Nuevas obras</string>
+    <string name="shelf_manhwa">Manhwa populares</string>
+
+    <!-- Búsqueda -->
+    <string name="search_hint">Buscar por título, autor o artista</string>
+    <string name="origin_all">Todo</string>
+    <string name="origin_manga">Manga</string>
+    <string name="origin_manhwa">Manhwa</string>
+    <string name="origin_manhua">Manhua</string>
+    <string name="status_all">Cualquier estado</string>
+    <string name="status_ongoing">En emisión</string>
+    <string name="status_completed">Finalizado</string>
+    <string name="status_hiatus">Hiatus</string>
+    <string name="status_cancelled">Cancelado</string>
+    <string name="sort_popular">Popularidad</string>
+    <string name="sort_latest">Reciente</string>
+    <string name="sort_rating">Calificación</string>
+    <string name="sort_title">Nombre</string>
+    <string name="search_empty">Sin resultados.</string>
+    <string name="search_count">Mostrando %1$d de %2$d. Afina la búsqueda para ver más.</string>
+
+    <!-- Ficha -->
+    <string name="detail_synopsis">Sinopsis</string>
+    <string name="detail_no_synopsis">Sin sinopsis disponible.</string>
+    <string name="detail_chapters">Capítulos (%1$d)</string>
+    <string name="detail_no_chapters">Esta obra aún no tiene capítulos disponibles.</string>
+    <string name="detail_chapter_label">Capítulo %1$s</string>
+    <string name="detail_continue">Continuar: capítulo %1$s</string>
+    <string name="detail_read">Leído</string>
+    <string name="detail_author">Autor: %1$s</string>
+    <string name="detail_artist">Artista: %1$s</string>
+    <string name="fav_add">Añadir a favoritos</string>
+    <string name="fav_remove">Quitar de favoritos</string>
+    <string name="login_for_fav">Inicia sesión (pestaña Perfil) para usar favoritos.</string>
+    <string name="fav_error">No se pudo actualizar tus favoritos.</string>
+
+    <!-- Biblioteca -->
+    <string name="library_login">Inicia sesión en la pestaña Perfil para ver tu biblioteca.</string>
+    <string name="lib_favoritos">Favoritos</string>
+    <string name="lib_leyendo">Leyendo</string>
+    <string name="lib_pendientes">Pendientes</string>
+    <string name="lib_planeados">Planeados</string>
+    <string name="lib_completados">Completados</string>
+    <string name="lib_pausados">Pausados</string>
+    <string name="lib_abandonados">Abandonados</string>
+    <string name="library_empty">Esta lista está vacía.</string>
+
+    <!-- Login / Perfil -->
+    <string name="login_title">Iniciar sesión</string>
+    <string name="login_body">Te enviaremos un código a tu correo. No necesitas contraseña.</string>
+    <string name="login_email">Correo electrónico</string>
+    <string name="login_send_code">Enviar código</string>
+    <string name="login_code">Código</string>
+    <string name="login_verify">Verificar</string>
+    <string name="login_code_sent">Te enviamos un código a %1$s. Caduca en 10 minutos.</string>
+    <string name="login_change_email">Cambiar correo</string>
+    <string name="login_invalid_email">Escribe un correo válido.</string>
+    <string name="login_bad_code">Código incorrecto o vencido.</string>
+    <string name="profile_level">Nivel %1$d · %2$d XP</string>
+    <string name="profile_no_username">Sin nombre de usuario</string>
+    <string name="logout">Cerrar sesión</string>
+    <string name="settings_title">Ajustes</string>
+
+    <!-- Ajustes -->
+    <string name="settings_ai">Lyria AI</string>
+    <string name="settings_ai_consent">Permitir Lyria AI (mis mensajes se envían al proveedor de IA a través del servidor de Lyria)</string>
+    <string name="settings_ai_note">Este permiso se aplicará cuando el asistente esté disponible.</string>
+    <string name="settings_redo_onboarding">Repetir la introducción</string>
+    <string name="settings_version">Versión instalada: %1$s</string>
+    <string name="settings_check_update">Buscar actualización</string>
+    <string name="settings_update_available">Hay una versión nueva: %1$s</string>
+    <string name="settings_update_required">Actualización obligatoria: %1$s</string>
+    <string name="settings_up_to_date">Estás al día.</string>
+    <string name="settings_update_error">No se pudo comprobar la actualización.</string>
+    <string name="settings_open_download">Abrir enlace de descarga</string>
+
+    <!-- Home: continuar leyendo -->
+    <string name="continue_reading">Continuar leyendo</string>
+    <string name="continue_subtitle">Cap. %1$s · %2$d%%</string>
+
+    <!-- Lector -->
+    <string name="reader_page_n">Página %1$d</string>
+    <string name="reader_image_error">No se pudo cargar la página %1$d.</string>
+    <string name="reader_prev">‹ Anterior</string>
+    <string name="reader_next">Siguiente ›</string>
+    <string name="reader_next_chapter">Siguiente: capítulo %1$s</string>
+    <string name="reader_prev_chapter">Anterior: capítulo %1$s</string>
+    <string name="reader_last_chapter">Es el último capítulo disponible.</string>
+    <string name="reader_settings">Ajustes de lectura</string>
+    <string name="reader_mode">Modo de lectura</string>
+    <string name="reader_mode_vertical">Vertical</string>
+    <string name="reader_mode_paged">Página</string>
+    <string name="reader_direction">Dirección</string>
+    <string name="reader_ltr">Izq → Der</string>
+    <string name="reader_rtl">Der → Izq</string>
+    <string name="reader_quality">Calidad de imagen</string>
+    <string name="reader_quality_full">Alta</string>
+    <string name="reader_quality_saver">Ahorro</string>
+    <string name="reader_theme">Tema del lector</string>
+    <string name="reader_theme_dark">Oscuro</string>
+    <string name="reader_theme_light">Claro</string>
+    <string name="reader_theme_sepia">Sepia</string>
+    <string name="reader_font_size">Tamaño del texto: %1$d</string>
+    <string name="reader_serif">Letra con serifa</string>
+</resources>

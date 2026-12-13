@@ -1,0 +1,79 @@
+package com.lyria.reader.ui.detail
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.lyria.reader.R
+import com.lyria.reader.core.common.ApiResult
+import com.lyria.reader.data.AuthRepository
+import com.lyria.reader.data.CatalogRepository
+import com.lyria.reader.core.database.ReadingHistoryEntity
+import com.lyria.reader.data.HistoryRepository
+import com.lyria.reader.data.LibraryRepository
+import com.lyria.reader.data.ProgressRepository
+import com.lyria.reader.data.SessionState
+import com.lyria.reader.domain.Work
+import com.lyria.reader.ui.common.UiState
+import com.lyria.reader.ui.common.toUiState
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+class DetailViewModel(
+    private val workId: String,
+    private val catalog: CatalogRepository,
+    private val library: LibraryRepository,
+    private val auth: AuthRepository,
+    private val progress: ProgressRepository,
+    private val history: HistoryRepository,
+) : ViewModel() {
+    private val _state = MutableStateFlow<UiState<Work>>(UiState.Loading)
+    val state: StateFlow<UiState<Work>> = _state.asStateFlow()
+
+    val isFavorite: StateFlow<Boolean> = library.lists
+        .map { lists -> lists?.get("favoritos")?.any { it.id == workId } == true }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    /** Último capítulo leído de esta obra (historial local) para "Continuar". */
+    val resume: StateFlow<ReadingHistoryEntity?> = history.lastFor(workId)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    private val serverRead = MutableStateFlow<Set<String>>(emptySet())
+    /** Capítulos leídos: historial local (≥95 %) más los de la cuenta, si hay sesión. */
+    val readIds: StateFlow<Set<String>> = combine(history.readIds(workId), serverRead) { local, server -> local.toSet() + server }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+
+    private val _messages = MutableSharedFlow<Int>(extraBufferCapacity = 1)
+    /** IDs de string para mostrar en el Snackbar. */
+    val messages: SharedFlow<Int> = _messages.asSharedFlow()
+
+    init {
+        load()
+        viewModelScope.launch { (progress.readIds(workId) as? ApiResult.Success)?.data?.let { serverRead.value = it } }
+    }
+
+    fun load() {
+        _state.value = UiState.Loading
+        viewModelScope.launch { _state.value = catalog.work(workId).toUiState() }
+    }
+
+    fun toggleFavorite() {
+        val work = (_state.value as? UiState.Content)?.data ?: return
+        if (auth.state.value !is SessionState.LoggedIn) {
+            _messages.tryEmit(R.string.login_for_fav)
+            return
+        }
+        viewModelScope.launch {
+            val r = library.setFavorite(work, favorite = !isFavorite.value)
+            if (r !is ApiResult.Success) _messages.tryEmit(R.string.fav_error)
+        }
+    }
+
+}
