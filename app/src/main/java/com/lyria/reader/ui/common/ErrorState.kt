@@ -31,6 +31,7 @@ fun failureMessage(error: ApiResult<Nothing>): String = when (error) {
             ?: stringResource(R.string.error_rate_limited)
     is ApiResult.HttpError -> stringResource(R.string.error_http, error.code, error.message)
     is ApiResult.NetworkError -> stringResource(R.string.error_network)
+    is ApiResult.Success -> ""
 }
 
 @Composable

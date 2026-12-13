@@ -1,6 +1,6 @@
 package com.lyria.reader.core.network
 
-import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
+import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import com.lyria.reader.BuildConfig
 import com.lyria.reader.core.security.SessionStore
 import kotlinx.serialization.json.Json
