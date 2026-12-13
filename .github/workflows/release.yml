@@ -17,6 +17,10 @@ on:
 permissions:
   contents: write
 
+defaults:
+  run:
+    shell: bash
+
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
@@ -77,13 +81,14 @@ jobs:
           echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
 
       - name: Tests unitarios
-        run: gradle :app:testDebugUnitTest --stacktrace
+        run: gradle :app:testDebugUnitTest --console=plain 2>&1 | tee -a gradle.log
 
       - name: Compilar release firmado (APK + AAB)
         run: >
-          gradle :app:assembleRelease :app:bundleRelease --stacktrace
+          gradle :app:assembleRelease :app:bundleRelease --console=plain
           -Plyria.versionName=${{ steps.ver.outputs.name }}
           -Plyria.versionCode=${{ steps.ver.outputs.code }}
+          2>&1 | tee -a gradle.log
 
       - name: Verificar firma
         run: |
@@ -108,12 +113,20 @@ jobs:
           files: Lyria-Reader-*.apk
           generate_release_notes: true
 
+      - name: Resumen de errores
+        if: failure()
+        run: |
+          echo "===== ERRORES DE COMPILACIÓN ====="
+          grep -E "^e: |What went wrong|Execution failed|error:" -A2 gradle.log | head -150 || true
+          grep -E "^e: " gradle.log | head -30 | while read -r l; do echo "::error::$l"; done || true
+
       - name: Subir reportes si falla
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: reports
           path: |
+            gradle.log
             app/build/reports/
             app/build/test-results/
 
