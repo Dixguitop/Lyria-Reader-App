@@ -56,7 +56,6 @@ import coil.compose.AsyncImage
 import com.lyria.reader.R
 import com.lyria.reader.core.network.AssetUrls
 import com.lyria.reader.core.network.UserDto
-import com.lyria.reader.ui.theme.LyriaRed
 
 data class DrawerItem(
     val id: String,

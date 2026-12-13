@@ -55,4 +55,10 @@ interface LyriaApi {
         @Query("tz") tz: Int? = null,
         @Query("dias") dias: Int? = null,
     ): ProfileSyncResponse
+
+    /** Reporte de problema (no exige sesión; si hay token el servidor añade el correo). 5 envíos / 10 min por IP. */
+    @POST("feedback/report") suspend fun sendReport(@Body body: ReportBody): FeedbackResponse
+
+    /** Sugerencia con título, descripción y cómo ayudaría. */
+    @POST("feedback/suggestion") suspend fun sendSuggestion(@Body body: SuggestionBody): FeedbackResponse
 }

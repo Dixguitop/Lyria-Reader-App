@@ -44,3 +44,46 @@ Sigue pendiente: rediseño de búsqueda, biblioteca, perfil y ajustes; resto de 
 - Ajustes: la sección de IA va en una tarjeta.
 - Archivo nuevo: ui/common/Decor.kt.
 - Pendiente: perfil, resto de ajustes y botones, caché sin conexión.
+
+### Séptima tanda (sin compilar)
+- **Información** deja de ser "fase 3": pantalla nativa con Acerca de, Contacto, Reportar problema y Sugerencias, igual que la web.
+  - Reportar y Sugerencias usan los endpoints reales `POST /api/feedback/report` y `/api/feedback/suggestion` (plataforma `app-android`, versión de la app, idioma `es`; si hay sesión el servidor añade el correo).
+  - Validaciones locales con los mismos mínimos que el servidor; mensajes distintos para sin conexión, límite de envíos (5 cada 10 min) y error del servidor.
+  - Contacto abre la app de correo (`mailto:`) o copia la dirección.
+  - Atrás desde una subpágina vuelve al menú de Información.
+- Archivos nuevos: `ui/info/InfoScreen.kt`, `ui/info/InfoViewModel.kt`, `test/.../ui/info/InfoViewModelTest.kt`. Modificados: `LyriaApi.kt`, `Dtos.kt`, `strings.xml`, `LyriaRoot.kt`.
+- Nota: los DTO de envío no llevan valores por defecto a propósito, porque el `Json` de la app no codifica los valores por defecto y el servidor necesita `platform`.
+- Sigue pendiente: Descargas (Entrega 3), Lyria AI (Entrega 2), perfil/ajustes completos, unificar botones, temas ampliados, intro, calidad de imágenes, caché sin conexión.
+
+### Octava tanda (sin compilar)
+- **Ajustes** pasa de una tarjeta suelta a una pantalla completa con secciones:
+  - Cuenta (nombre, correo y Cerrar sesión, solo con sesión iniciada).
+  - General: accesos a Personalización, Lyria AI e Información.
+  - Lyria AI: el interruptor de consentimiento que ya existía.
+  - Almacenamiento: tamaño real de la caché de imágenes de disco y botón "Borrar caché de imágenes" (limpia memoria y disco de Coil; no toca progreso, sesión ni preferencias; las descargas aún no existen).
+  - Repetir la introducción.
+  - Versión y Buscar actualización (misma lógica de antes).
+- Archivos nuevos: `ui/settings/SettingsHub.kt`, `test/.../ui/settings/FormatBytesTest.kt`. Modificados: `SettingsScreen.kt` (ahora recibe `onNavigate`), `LyriaRoot.kt`, `strings.xml`.
+- Las pantallas de Coil usan `@OptIn(ExperimentalCoilApi::class)` porque `DiskCache.size` y `clear()` son experimentales en Coil 2.x. Si tu versión de Coil no los marca, el OptIn sobra pero no rompe.
+- No se añadieron ajustes que no funcionen: Idioma, Notificaciones, Orden de pestañas, Fondo y Vista de biblioteca de la web siguen pendientes porque la app aún no tiene esas funciones.
+
+### Novena tanda: introducción rediseñada (sin compilar)
+- **Onboarding (6 pasos)** reescrito en `ui/onboarding/OnboardingScreen.kt`; la lógica no cambia (carpeta SAF con comprobación de escritura, géneros, consentimiento de IA, "atrás" del sistema, estado guardado al rotar).
+  - Progreso en 6 segmentos animados + "Paso n de 6".
+  - Cada paso tiene un icono grande con halo y anillo pulsante, título, texto y tarjetas con borde; transición lateral con fundido entre pasos (dirección según avances o retrocedas).
+  - Bienvenida con etiquetas Manga / Manhwa / Manhua. Funciones en 4 tarjetas con icono, título y descripción.
+  - Carpeta: tarjeta de estado (verde de acento al elegir, roja si falla), botón grande y nota de privacidad.
+  - Géneros: contador de seleccionados y chips con check.
+  - Lyria AI: lista de capacidades, tarjeta de privacidad y dos tarjetas de elección tipo radio (Activar / Ahora no).
+  - Final: resumen de lo elegido (carpeta, géneros, Lyria AI).
+  - Botones de 54 dp con esquinas de 16 dp, borde de acento en "Atrás" y flecha o check al final; el botón principal dice "Más tarde" si omites carpeta o IA.
+- **Intro inicial (splash):** añade la línea "MANGA · MANHWA · MANHUA" y mete el mensaje y la barra de carga en una tarjeta con borde y barra gruesa redondeada.
+- Los colores salen del tema elegido (acento, esquinas por defecto en dp fijos), así que siguen la personalización.
+- Strings nuevas `ob_*` en `strings.xml`. Iconos solo de `material-icons-core`.
+- Riesgo al compilar: `Icons.Filled.List` puede dar aviso de obsoleto (no rompe).
+
+### Décima tanda: el tema no llegaba al perfil (sin compilar)
+- Causa: `ProfileScreen`, `PersonalizationScreen`, `SideDrawer` e `IntroScreen` usaban la constante `LyriaRed` (y `LyriaRedDark`/`LyriaBlack`) en vez del color del tema. Por eso, al cambiar preset o acento, la barra superior, el indicador de pestaña y la barra inferior cambiaban, pero el nombre, las cifras, la barra de XP, los títulos y los logros seguían en rojo.
+- Arreglo: todos esos usos pasan a `MaterialTheme.colorScheme.primary` / `background`. Ya no queda ningún `LyriaRed` fuera de `Theme.kt` (allí solo define el preset "Lyria").
+- Se mantienen a propósito colores fijos: las muestras de color de los presets en Personalización, los fondos del lector (Oscuro/Claro/Sepia) y el degradado negro del banner del Inicio.
+- Pendiente conocido: el fondo de la ventana (`themes.xml`) es un negro fijo `#0B0709`; con temas claros puede verse un destello oscuro al abrir la app antes de que cargue Compose.

@@ -50,7 +50,6 @@ import com.lyria.reader.core.datastore.ReaderMode
 import com.lyria.reader.core.datastore.ReaderPrefs
 import com.lyria.reader.core.datastore.ReaderTheme
 import com.lyria.reader.ui.common.LocalContainer
-import com.lyria.reader.ui.theme.LyriaRed
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -72,7 +71,7 @@ fun PersonalizationScreen(onBack: () -> Unit) {
                 .padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text(stringResource(R.string.personalization_title), style = MaterialTheme.typography.headlineSmall, color = LyriaRed)
+            Text(stringResource(R.string.personalization_title), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
 
             Text(stringResource(R.string.personalization_themes), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.personalization_themes_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -82,7 +81,7 @@ fun PersonalizationScreen(onBack: () -> Unit) {
                     Box(
                         Modifier
                             .clip(RoundedCornerShape(12.dp))
-                            .border(2.dp, if (selected) LyriaRed else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
+                            .border(2.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
                             .clickable {
                                 scope.launch {
                                     container.settingsStore.updateAppearance { it.copy(preset = preset) }

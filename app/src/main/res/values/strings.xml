@@ -247,4 +247,69 @@
     <string name="personalization_reader_defaults">Preferencias del lector</string>
     <string name="personalization_reader_defaults_hint">Valores por defecto al abrir un capítulo</string>
 
+    <!-- Información -->
+    <string name="info_title">Información</string>
+    <string name="info_about">Acerca de</string>
+    <string name="info_contact">Contacto</string>
+    <string name="info_report">Reportar problema</string>
+    <string name="info_suggestions">Sugerencias</string>
+    <string name="info_about_text">Lyria es una alternativa a otros lectores. Su host actual es gratuito, así que habrá caídas; esperamos poder ofrecer un mejor servicio con el apoyo de los lectores.</string>
+    <string name="info_contact_text">¿Sugerencias o problemas? Escríbenos a %1$s</string>
+    <string name="info_contact_email">lyriaweb.general@gmail.com</string>
+    <string name="info_contact_write">Escribir un correo</string>
+    <string name="info_contact_copy">Copiar dirección</string>
+    <string name="info_contact_copied">Dirección copiada</string>
+    <string name="info_contact_no_mail">No hay app de correo instalada</string>
+    <string name="info_report_hint">Describe el problema…</string>
+    <string name="info_report_send">Enviar reporte</string>
+    <string name="info_report_sent">Problema reportado. Gracias por avisarnos.</string>
+    <string name="info_report_short">Describe el problema (mínimo 5 caracteres).</string>
+    <string name="info_sug_title">Título</string>
+    <string name="info_sug_title_hint">Un título corto para tu idea…</string>
+    <string name="info_sug_desc">Descripción</string>
+    <string name="info_sug_desc_hint">Describe tu sugerencia…</string>
+    <string name="info_sug_help">¿Cómo ayudaría esto?</string>
+    <string name="info_sug_help_hint">Explica cómo mejoraría la app o a la comunidad…</string>
+    <string name="info_sug_missing">Completa el título y la descripción.</string>
+    <string name="info_sug_send">Enviar sugerencia</string>
+    <string name="info_sug_sent">¡Sugerencia enviada! Gracias por tu aporte.</string>
+    <string name="info_sending">Enviando…</string>
+    <string name="info_err_network">No se pudo enviar. Revisa tu conexión e inténtalo de nuevo.</string>
+    <string name="info_err_rate">Demasiados envíos. Inténtalo de nuevo en unos minutos.</string>
+    <string name="info_err_server">No se pudo enviar. Inténtalo de nuevo más tarde.</string>
+    <string name="info_version">Versión %1$s</string>
+
+    <!-- Ajustes -->
+    <string name="settings_section_account">Cuenta</string>
+    <string name="settings_section_general">General</string>
+    <string name="settings_section_storage">Almacenamiento</string>
+    <string name="settings_section_version">Versión</string>
+    <string name="settings_cache_size">Caché de imágenes: %1$s</string>
+    <string name="settings_cache_note">Son portadas y páginas ya vistas. Se vuelven a descargar al abrirlas; no borra tu progreso ni tus descargas.</string>
+    <string name="settings_cache_clear">Borrar caché de imágenes</string>
+    <string name="settings_cache_clearing">Borrando…</string>
+
+    <!-- Introducción (onboarding) rediseñada -->
+    <string name="ob_welcome_pill_1">Manga</string>
+    <string name="ob_welcome_pill_2">Manhwa</string>
+    <string name="ob_welcome_pill_3">Manhua</string>
+    <string name="ob_ft_read">Lector pensado para el móvil</string>
+    <string name="ob_ft_library">Tu biblioteca</string>
+    <string name="ob_ft_download">Descargas</string>
+    <string name="ob_ft_ai">Lyria AI</string>
+    <string name="ob_folder_privacy">Tus descargas se quedan en tu dispositivo.</string>
+    <string name="ob_genres_count">%1$d seleccionados</string>
+    <string name="ob_genres_none">Ninguno seleccionado</string>
+    <string name="ob_ai_choose">Elige una opción</string>
+    <string name="ob_ai_accept_hint">Podrás cambiarlo cuando quieras en Ajustes.</string>
+    <string name="ob_ai_decline_hint">El asistente quedará desactivado.</string>
+    <string name="ob_sum_title">Tu configuración</string>
+    <string name="ob_sum_folder">Carpeta de descargas</string>
+    <string name="ob_sum_genres">Géneros favoritos</string>
+    <string name="ob_sum_ai">Lyria AI</string>
+    <string name="ob_sum_none">Sin elegir</string>
+    <string name="ob_sum_on">Activada</string>
+    <string name="ob_sum_off">Desactivada</string>
+    <string name="ob_sum_genres_value">%1$d elegidos</string>
+
 </resources>

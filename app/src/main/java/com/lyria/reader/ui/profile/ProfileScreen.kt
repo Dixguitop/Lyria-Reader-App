@@ -72,7 +72,6 @@ import com.lyria.reader.domain.Gamification
 import com.lyria.reader.ui.common.ErrorState
 import com.lyria.reader.ui.common.LocalContainer
 import com.lyria.reader.ui.common.UiState
-import com.lyria.reader.ui.theme.LyriaRed
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -135,7 +134,7 @@ private fun LoggedInProfile(user: UserDto, onOpenSettings: () -> Unit, onLogout:
                     text = {
                         Text(
                             t.label,
-                            color = if (tab == i) LyriaRed else MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (tab == i) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                             fontWeight = if (tab == i) FontWeight.Bold else FontWeight.Normal,
                         )
                     },
@@ -192,7 +191,7 @@ private fun AvatarBlock(user: UserDto, size: Int = 96) {
             Text(
                 (user.username ?: user.correo).firstOrNull()?.uppercase() ?: "?",
                 style = MaterialTheme.typography.headlineMedium,
-                color = LyriaRed,
+                color = MaterialTheme.colorScheme.primary,
             )
         }
     }
@@ -209,10 +208,10 @@ private fun ResumenTab(user: UserDto, data: ProfileResumenDto, onGoTitulos: () -
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
         AvatarBlock(user, 96)
         Spacer(Modifier.height(8.dp))
-        Text(user.username ?: stringResource(R.string.profile_no_username), style = MaterialTheme.typography.headlineSmall, color = LyriaRed)
+        Text(user.username ?: stringResource(R.string.profile_no_username), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
         Text(user.correo, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (!user.activeTitle.isNullOrBlank()) {
-            Text(user.activeTitle, color = LyriaRed, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 4.dp))
+            Text(user.activeTitle, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 4.dp))
         } else {
             TextButton(onClick = onGoTitulos) { Text("Equipa un título") }
         }
@@ -225,7 +224,7 @@ private fun ResumenTab(user: UserDto, data: ProfileResumenDto, onGoTitulos: () -
         LinearProgressIndicator(
             progress = { progress.pct.coerceIn(0f, 1f) },
             modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).height(6.dp).clip(RoundedCornerShape(3.dp)),
-            color = LyriaRed,
+            color = MaterialTheme.colorScheme.primary,
         )
     }
 
@@ -256,14 +255,14 @@ private fun StatCard(modifier: Modifier, value: String, label: String) {
             .padding(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = LyriaRed)
+        Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
         Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
 @Composable
 private fun TitulosTab(user: UserDto, titles: List<ProfileTitleDto>, onEquip: (String?) -> Unit) {
-    Text("Títulos desbloqueados", style = MaterialTheme.typography.titleMedium, color = LyriaRed)
+    Text("Títulos desbloqueados", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
     Text(
         "Toca un título desbloqueado para equiparlo. Vuelve a tocarlo para quitarlo.",
         style = MaterialTheme.typography.bodySmall,
@@ -281,14 +280,14 @@ private fun TitulosTab(user: UserDto, titles: List<ProfileTitleDto>, onEquip: (S
                     Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .background(if (active) LyriaRed.copy(alpha = 0.2f) else MaterialTheme.colorScheme.surface)
+                        .background(if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.2f) else MaterialTheme.colorScheme.surface)
                         .clickable { onEquip(if (active) null else t.nombre) }
                         .padding(12.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text(t.nombre + if (active) " ✓" else "", fontWeight = FontWeight.SemiBold, color = if (active) LyriaRed else MaterialTheme.colorScheme.onSurface)
+                        Text(t.nombre + if (active) " ✓" else "", fontWeight = FontWeight.SemiBold, color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
                         Text(t.descripcion, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -306,7 +305,7 @@ private fun TitulosTab(user: UserDto, titles: List<ProfileTitleDto>, onEquip: (S
                     LinearProgressIndicator(
                         progress = { (t.progreso.toFloat() / t.objetivo).coerceIn(0f, 1f) },
                         modifier = Modifier.fillMaxWidth().padding(top = 4.dp).height(4.dp),
-                        color = LyriaRed,
+                        color = MaterialTheme.colorScheme.primary,
                     )
                     Text("${t.progreso} / ${t.objetivo}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -320,12 +319,12 @@ private fun LogrosTab(data: ProfileResumenDto) {
     val logros = data.logros
     val done = logros.count { it.desbloqueado }
     val xp = logros.filter { it.reclamado || it.desbloqueado }.sumOf { it.xp }
-    Text("Logros", style = MaterialTheme.typography.titleMedium, color = LyriaRed)
+    Text("Logros", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
     Text("$done / ${logros.size} · $xp XP en recompensas", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     LinearProgressIndicator(
         progress = { if (logros.isEmpty()) 0f else done.toFloat() / logros.size },
         modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
-        color = LyriaRed,
+        color = MaterialTheme.colorScheme.primary,
     )
 
     var cat by remember { mutableStateOf("todos") }
@@ -358,14 +357,14 @@ private fun LogroRow(l: ProfileLogroDto) {
                 color = if (l.desbloqueado) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
             )
-            Text("+${l.xp} XP", color = if (l.desbloqueado) LyriaRed else MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+            Text("+${l.xp} XP", color = if (l.desbloqueado) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
         }
         Text(l.descripcion, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (l.objetivo > 1) {
             LinearProgressIndicator(
                 progress = { (l.progreso.toFloat() / l.objetivo).coerceIn(0f, 1f) },
                 modifier = Modifier.fillMaxWidth().padding(top = 6.dp).height(4.dp),
-                color = LyriaRed,
+                color = MaterialTheme.colorScheme.primary,
             )
             Text("${l.progreso} / ${l.objetivo}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -374,7 +373,7 @@ private fun LogroRow(l: ProfileLogroDto) {
 
 @Composable
 private fun ActividadTab(data: ProfileResumenDto) {
-    Text("Actividad reciente", style = MaterialTheme.typography.titleMedium, color = LyriaRed)
+    Text("Actividad reciente", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
     val items = data.actividad.recientes
     if (items.isEmpty()) {
         Text("Aún no hay lecturas registradas en tu cuenta.", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -409,7 +408,7 @@ private fun ActividadTab(data: ProfileResumenDto) {
 @Composable
 private fun StatsTab(data: ProfileResumenDto) {
     val s = data.stats
-    Text("Estadísticas", style = MaterialTheme.typography.titleMedium, color = LyriaRed)
+    Text("Estadísticas", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
     val rows = listOf(
         "Capítulos leídos" to s.capitulos.toString(),
         "Obras distintas" to s.obras.toString(),
@@ -437,7 +436,7 @@ private fun StatsTab(data: ProfileResumenDto) {
 
 @Composable
 private fun PrefsTab(onLogout: () -> Unit) {
-    Text("Preferencias del perfil", style = MaterialTheme.typography.titleMedium, color = LyriaRed)
+    Text("Preferencias del perfil", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
     Text(
         "Las preferencias avanzadas del perfil (pestaña inicial, mostrar correo, avisos de logros) se guardan en la cuenta desde la web. En Android puedes gestionar sesión y ajustes de la app aquí.",
         style = MaterialTheme.typography.bodySmall,
@@ -514,7 +513,7 @@ private fun EditTab(user: UserDto, onOpenSettings: () -> Unit, onLogout: () -> U
         ) {
             Text(if (saving) stringResource(R.string.profile_saving) else stringResource(R.string.profile_save))
         }
-        message?.let { Text(it, color = LyriaRed) }
+        message?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         if (saving) CircularProgressIndicator(Modifier.size(22.dp))
         Button(onClick = onOpenSettings, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.settings_title)) }

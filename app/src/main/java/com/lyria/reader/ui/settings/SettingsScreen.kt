@@ -35,14 +35,13 @@ import com.lyria.reader.R
 import com.lyria.reader.ui.common.LocalContainer
 
 @Composable
-fun SettingsScreen(onBack: () -> Unit, section: String? = null) {
+fun SettingsScreen(onBack: () -> Unit, section: String? = null, onNavigate: (String) -> Unit = {}) {
     val container = LocalContainer.current
     val vm: SettingsViewModel = viewModel(factory = viewModelFactory {
         initializer { SettingsViewModel(container.settingsStore, container.api) }
     })
     val consent by vm.aiConsent.collectAsStateWithLifecycle()
     val update by vm.update.collectAsStateWithLifecycle()
-    val uriHandler = LocalUriHandler.current
 
     Column(Modifier.fillMaxSize()) {
         IconButton(onClick = onBack) {
@@ -101,66 +100,7 @@ fun SettingsScreen(onBack: () -> Unit, section: String? = null) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                else -> {
-                    Text(
-                        stringResource(R.string.settings_title),
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-
-                    Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(stringResource(R.string.settings_ai), style = MaterialTheme.typography.titleMedium)
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Text(stringResource(R.string.settings_ai_consent), modifier = Modifier.weight(1f))
-                        Switch(checked = consent, onCheckedChange = vm::setAiConsent)
-                    }
-                    Text(
-                        stringResource(R.string.settings_ai_note),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-
-                    }
-                    }
-                    OutlinedButton(onClick = vm::redoOnboarding, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.settings_redo_onboarding))
-                    }
-
-                    HorizontalDivider()
-                    Text(stringResource(R.string.settings_version, BuildConfig.VERSION_NAME))
-                    Button(onClick = vm::checkUpdate, enabled = update != UpdateUi.Checking) {
-                        Text(stringResource(R.string.settings_check_update))
-                    }
-                    when (val u = update) {
-                        UpdateUi.UpToDate -> Text(stringResource(R.string.settings_up_to_date))
-                        UpdateUi.Error -> Text(
-                            stringResource(R.string.settings_update_error),
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                        is UpdateUi.Available -> {
-                            Text(
-                                stringResource(
-                                    if (u.required) R.string.settings_update_required
-                                    else R.string.settings_update_available,
-                                    u.version,
-                                ),
-                            )
-                            if (u.message.isNotBlank()) {
-                                Text(u.message, style = MaterialTheme.typography.bodySmall)
-                            }
-                            if (u.url.startsWith("https://")) {
-                                OutlinedButton(onClick = { uriHandler.openUri(u.url) }) {
-                                    Text(stringResource(R.string.settings_open_download))
-                                }
-                            }
-                        }
-                        else -> Unit
-                    }
-                }
+                else -> SettingsHub(vm, consent, update, onNavigate)
             }
         }
     }

@@ -207,3 +207,19 @@ data class ProfileSyncResponse(
     val categorias: List<ProfileCategoriaDto> = emptyList(),
 )
 
+
+/** Sin valores por defecto a propósito: el Json de la app no codifica los valores por defecto y el servidor necesita `platform`. */
+@Serializable
+data class ReportBody(val text: String, val platform: String, val appVersion: String, val lang: String)
+
+@Serializable
+data class SuggestionBody(
+    val title: String,
+    val desc: String,
+    val help: String,
+    val platform: String,
+    val appVersion: String,
+    val lang: String,
+)
+
+@Serializable data class FeedbackResponse(val ok: Boolean = false)

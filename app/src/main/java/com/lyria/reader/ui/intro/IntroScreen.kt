@@ -6,7 +6,12 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -42,9 +47,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.lyria.reader.R
-import com.lyria.reader.ui.theme.LyriaBlack
-import com.lyria.reader.ui.theme.LyriaRed
-import com.lyria.reader.ui.theme.LyriaRedDark
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -106,7 +108,7 @@ fun IntroScreen(session: IntroSession, preload: suspend () -> Unit, onFinish: ()
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    listOf(LyriaBlack, LyriaRedDark.copy(alpha = 0.35f), LyriaBlack),
+                    listOf(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f), MaterialTheme.colorScheme.background),
                 ),
             )
             .windowInsetsPadding(WindowInsets.safeDrawing)
@@ -136,18 +138,39 @@ fun IntroScreen(session: IntroSession, preload: suspend () -> Unit, onFinish: ()
             Text(
                 stringResource(R.string.app_name),
                 style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Black),
-                color = LyriaRed,
+                color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
                     .alpha(titleAlpha.value)
                     .padding(top = titleOffset.value.dp),
             )
             Text(
-                greeting,
-                style = MaterialTheme.typography.bodyMedium,
+                "MANGA  ·  MANHWA  ·  MANHUA",
+                style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 3.sp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.alpha(hintAlpha.value),
+                modifier = Modifier.alpha(titleAlpha.value),
             )
-            LinearProgressIndicator(Modifier.width(160.dp).alpha(hintAlpha.value))
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .alpha(hintAlpha.value)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f))
+                    .border(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f), RoundedCornerShape(20.dp))
+                    .padding(horizontal = 20.dp, vertical = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    greeting,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                )
+                LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(50)),
+                    trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
+                )
+            }
         }
     }
 }

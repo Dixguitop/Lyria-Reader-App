@@ -43,6 +43,7 @@ import com.lyria.reader.data.SessionState
 import com.lyria.reader.ui.common.LocalContainer
 import com.lyria.reader.ui.detail.DetailScreen
 import com.lyria.reader.ui.home.HomeScreen
+import com.lyria.reader.ui.info.InfoScreen
 import com.lyria.reader.ui.intro.IntroScreen
 import com.lyria.reader.ui.library.LibraryScreen
 import com.lyria.reader.ui.navigation.Routes
@@ -157,7 +158,7 @@ private fun MainScaffold() {
                     SettingsScreen(onBack = { nav.popBackStack() }, section = "lyria_ai")
                 }
                 composable(Routes.INFO) {
-                    NotReadyScreen(stringResource(R.string.drawer_info), "3")
+                    InfoScreen(onBack = { nav.popBackStack() })
                 }
                 composable(Routes.WORK, arguments = listOf(navArgument("id") { type = NavType.StringType })) { entry ->
                     DetailScreen(
@@ -186,7 +187,10 @@ private fun MainScaffold() {
                     )
                 }
                 composable(Routes.SETTINGS) {
-                    SettingsScreen(onBack = { nav.popBackStack() })
+                    SettingsScreen(
+                        onBack = { nav.popBackStack() },
+                        onNavigate = { route -> nav.navigate(route) { launchSingleTop = true } },
+                    )
                 }
             }
         }
