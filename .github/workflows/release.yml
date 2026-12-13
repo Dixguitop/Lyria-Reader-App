@@ -1,0 +1,120 @@
+name: Release firmado
+
+# - Push a main        -> APK + AAB firmados como artefactos (versión 1.0.0, versionCode = nº de ejecución)
+# - Tag v1.2.3         -> lo anterior con versionName 1.2.3 + GitHub Release con el APK adjunto
+# - Ejecución manual   -> puedes indicar la versión
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: "versionName (ej. 1.0.1). Vacío = 1.0.0"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verificar secretos
+        run: |
+          missing=0
+          for v in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!v}" ]; then echo "::error::Falta el secreto $v"; missing=1; fi
+          done
+          exit $missing
+
+      - name: Calcular versión
+        id: ver
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            NAME="${GITHUB_REF_NAME#v}"
+          elif [ -n "${{ github.event.inputs.version_name }}" ]; then
+            NAME="${{ github.event.inputs.version_name }}"
+          else
+            NAME="1.0.0"
+          fi
+          # versionCode siempre creciente: número de ejecución de este workflow
+          CODE="${{ github.run_number }}"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          echo "Versión $NAME (versionCode $CODE)"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+
+      # El repo no incluye gradle-wrapper.jar: se usa Gradle 8.11.1 explícito.
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Decodificar keystore
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | tr -d '\n\r ' | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+
+      - name: Tests unitarios
+        run: gradle :app:testDebugUnitTest --stacktrace
+
+      - name: Compilar release firmado (APK + AAB)
+        run: >
+          gradle :app:assembleRelease :app:bundleRelease --stacktrace
+          -Plyria.versionName=${{ steps.ver.outputs.name }}
+          -Plyria.versionCode=${{ steps.ver.outputs.code }}
+
+      - name: Verificar firma
+        run: |
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          "$APKSIGNER" verify --print-certs "$APK" | grep -E "Signer #1 certificate (SHA-256|DN)"
+          cp "$APK" "Lyria-Reader-${{ steps.ver.outputs.name }}.apk"
+          cp app/build/outputs/bundle/release/*.aab "Lyria-Reader-${{ steps.ver.outputs.name }}.aab"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lyria-release-${{ steps.ver.outputs.name }}-build${{ steps.ver.outputs.code }}
+          path: |
+            Lyria-Reader-*.apk
+            Lyria-Reader-*.aab
+          if-no-files-found: error
+
+      - name: Publicar GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: Lyria-Reader-*.apk
+          generate_release_notes: true
+
+      - name: Subir reportes si falla
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports
+          path: |
+            app/build/reports/
+            app/build/test-results/
+
+      - name: Borrar keystore temporal
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"

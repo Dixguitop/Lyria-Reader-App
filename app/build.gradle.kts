@@ -8,6 +8,9 @@ plugins {
 
 val apiBaseUrl: String = (findProperty("lyria.apiBaseUrl") as String?) ?: "https://komiverso-server.onrender.com/api/"
 
+// Firma de release: solo si CI (o tu equipo) define ANDROID_KEYSTORE_PATH. Nunca subas el .jks al repo.
+val keystorePath: String? = System.getenv("ANDROID_KEYSTORE_PATH")
+
 android {
     namespace = "com.lyria.reader"
     compileSdk = 35
@@ -16,9 +19,21 @@ android {
         applicationId = "com.lyria.reader"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        // En CI se pasan por -Plyria.versionCode / -Plyria.versionName (ver .github/workflows/release.yml).
+        versionCode = (findProperty("lyria.versionCode") as String?)?.toInt() ?: 1
+        versionName = (findProperty("lyria.versionName") as String?) ?: "1.0.0"
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
+    }
+
+    signingConfigs {
+        if (keystorePath != null) {
+            create("release") {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
@@ -30,7 +45,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // La firma de release se configura en la Fase 8 (ver ANDROID_SIGNING_SETUP.md).
+            if (keystorePath != null) signingConfig = signingConfigs.getByName("release")
         }
     }
 
