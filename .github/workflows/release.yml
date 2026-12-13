@@ -1,6 +1,6 @@
 name: Release firmado
 
-# - Push a main        -> APK + AAB firmados como artefactos (versión 1.0.0, versionCode = nº de ejecución)
+# - Push a main        -> APK firmados como artefactos (versión 1.0.0, versionCode = nº de ejecución)
 # - Tag v1.2.3         -> lo anterior con versionName 1.2.3 + GitHub Release con el APK adjunto
 # - Ejecución manual   -> puedes indicar la versión
 on:
@@ -83,9 +83,9 @@ jobs:
       - name: Tests unitarios
         run: gradle :app:testDebugUnitTest --console=plain 2>&1 | tee -a gradle.log
 
-      - name: Compilar release firmado (APK + AAB)
+      - name: Compilar release firmado (APK)
         run: >
-          gradle :app:assembleRelease :app:bundleRelease --console=plain
+          gradle :app:assembleRelease --console=plain
           -Plyria.versionName=${{ steps.ver.outputs.name }}
           -Plyria.versionCode=${{ steps.ver.outputs.code }}
           2>&1 | tee -a gradle.log
@@ -101,14 +101,12 @@ jobs:
           APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
           "$APKSIGNER" verify --print-certs "$APK" | grep -E "Signer #1 certificate (SHA-256|DN)" || true
           cp "$APK" "Lyria-Reader-${{ steps.ver.outputs.name }}.apk"
-          cp app/build/outputs/bundle/release/*.aab "Lyria-Reader-${{ steps.ver.outputs.name }}.aab"
 
       - uses: actions/upload-artifact@v4
         with:
           name: lyria-release-${{ steps.ver.outputs.name }}-build${{ steps.ver.outputs.code }}
           path: |
             Lyria-Reader-*.apk
-            Lyria-Reader-*.aab
           if-no-files-found: error
 
       - name: Publicar GitHub Release

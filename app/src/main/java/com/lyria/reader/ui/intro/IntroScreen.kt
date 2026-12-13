@@ -1,5 +1,12 @@
 package com.lyria.reader.ui.intro
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.foundation.layout.width
 import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -83,6 +90,17 @@ fun IntroScreen(session: IntroSession, preload: suspend () -> Unit, onFinish: ()
         onFinish()
     }
 
+    val glow by rememberInfiniteTransition(label = "brillo").animateFloat(
+        initialValue = 0.12f, targetValue = 0.34f,
+        animationSpec = infiniteRepeatable(tween(1400), RepeatMode.Reverse), label = "brillo",
+    )
+    val greeting = remember {
+        listOf(
+            "Tu próxima historia te espera", "Abriendo el siguiente capítulo…",
+            "Guardé tu lugar entre páginas", "Hora de perderse en otro mundo",
+        ).random()
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -108,6 +126,7 @@ fun IntroScreen(session: IntroSession, preload: suspend () -> Unit, onFinish: ()
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)
+                        .background(Brush.radialGradient(listOf(MaterialTheme.colorScheme.primary.copy(alpha = glow), Color.Transparent)))
                         .alpha(imageAlpha.value)
                         .scale(imageScale.value),
                 )
@@ -123,11 +142,12 @@ fun IntroScreen(session: IntroSession, preload: suspend () -> Unit, onFinish: ()
                     .padding(top = titleOffset.value.dp),
             )
             Text(
-                "Preparando tu biblioteca…",
+                greeting,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.alpha(hintAlpha.value),
             )
+            LinearProgressIndicator(Modifier.width(160.dp).alpha(hintAlpha.value))
         }
     }
 }

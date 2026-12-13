@@ -1,5 +1,6 @@
 package com.lyria.reader.ui.settings
 
+import androidx.compose.material3.Card
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -107,6 +108,8 @@ fun SettingsScreen(onBack: () -> Unit, section: String? = null) {
                         color = MaterialTheme.colorScheme.primary,
                     )
 
+                    Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(stringResource(R.string.settings_ai), style = MaterialTheme.typography.titleMedium)
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -121,7 +124,8 @@ fun SettingsScreen(onBack: () -> Unit, section: String? = null) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
 
-                    HorizontalDivider()
+                    }
+                    }
                     OutlinedButton(onClick = vm::redoOnboarding, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.settings_redo_onboarding))
                     }

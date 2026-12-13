@@ -117,7 +117,7 @@ fun SideDrawer(
                         Text(
                             text = "Lyria",
                             style = MaterialTheme.typography.titleLarge,
-                            color = LyriaRed,
+                            color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Black,
                         )
                         IconButton(onClick = onClose) {
@@ -159,7 +159,7 @@ fun SideDrawer(
                                     Text(
                                         (user.username ?: user.correo).firstOrNull()?.uppercase() ?: "?",
                                         style = MaterialTheme.typography.titleMedium,
-                                        color = LyriaRed,
+                                        color = MaterialTheme.colorScheme.primary,
                                     )
                                 }
                             }
@@ -173,7 +173,7 @@ fun SideDrawer(
                                 Text(
                                     "Ver y editar perfil",
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = LyriaRed,
+                                    color = MaterialTheme.colorScheme.primary,
                                 )
                                 Text(
                                     user.correo,
@@ -211,7 +211,7 @@ fun SideDrawer(
                             Icon(
                                 item.icon,
                                 contentDescription = null,
-                                tint = LyriaRed,
+                                tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(22.dp),
                             )
                             Text(

@@ -1,5 +1,8 @@
 package com.lyria.reader.ui.theme
 
+import androidx.compose.material3.Shapes
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -117,6 +120,15 @@ fun LyriaTheme(appearance: AppAppearance = AppAppearance(), content: @Composable
         AppDensity.Spacious -> 1.12f
     }
     CompositionLocalProvider(LocalDensity provides Density(base.density * factor, base.fontScale)) {
-        MaterialTheme(colorScheme = scheme, typography = typographyFor(appearance.font), content = content)
+        val tinted = appearance.accent.argb?.let {
+            val c = Color(it)
+            scheme.copy(primary = c, secondary = c, primaryContainer = c.copy(alpha = 0.3f))
+        } ?: scheme
+        val r = appearance.corners.dp
+        val shapes = Shapes(
+            extraSmall = RoundedCornerShape((r / 2).dp), small = RoundedCornerShape((r * 3 / 4).dp),
+            medium = RoundedCornerShape(r.dp), large = RoundedCornerShape(r.dp), extraLarge = RoundedCornerShape((r + 4).dp),
+        )
+        MaterialTheme(colorScheme = tinted, shapes = shapes, typography = typographyFor(appearance.font), content = content)
     }
 }

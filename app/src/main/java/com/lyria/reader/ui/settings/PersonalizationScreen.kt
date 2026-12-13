@@ -1,5 +1,8 @@
 package com.lyria.reader.ui.settings
 
+import androidx.compose.foundation.horizontalScroll
+import com.lyria.reader.core.datastore.AppAccent
+import com.lyria.reader.core.datastore.AppCorners
 import com.lyria.reader.core.datastore.AppFont
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -122,6 +125,28 @@ fun PersonalizationScreen(onBack: () -> Unit) {
                 }
                 DensityChip(AppDensity.Spacious, R.string.personalization_density_spacious, appearance.density) {
                     scope.launch { container.settingsStore.updateAppearance { a -> a.copy(density = it) } }
+                }
+            }
+
+            Text("Color de acento", style = MaterialTheme.typography.titleMedium)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AppAccent.entries.forEach { option ->
+                    FilterChip(
+                        selected = appearance.accent == option,
+                        onClick = { scope.launch { container.settingsStore.updateAppearance { it.copy(accent = option) } } },
+                        label = { Text(option.label) },
+                    )
+                }
+            }
+
+            Text("Esquinas", style = MaterialTheme.typography.titleMedium)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AppCorners.entries.forEach { option ->
+                    FilterChip(
+                        selected = appearance.corners == option,
+                        onClick = { scope.launch { container.settingsStore.updateAppearance { it.copy(corners = option) } } },
+                        label = { Text(option.label) },
+                    )
                 }
             }
 

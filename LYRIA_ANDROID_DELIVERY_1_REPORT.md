@@ -33,3 +33,14 @@ Sigue pendiente: rediseño de búsqueda, biblioteca, perfil y ajustes; resto de 
 ### Cuarta tanda (sin compilar)
 - Calidad: el servidor manda `saver` igual a `full` (Olympus y la respuesta general en manhwa.js). En ese caso, "Ahorro" decodifica a 720 px de ancho: baja la nitidez y la memoria, **no el consumo de datos**.
 - Para ahorrar datos de verdad el servidor tiene que entregar una variante reducida. No hay modo "Automática".
+
+### Quinta tanda (sin compilar; la anterior compiló bien según el usuario)
+- Personalización: color de acento y forma de las esquinas, guardados y aplicados al instante.
+- Menú lateral sigue el color elegido.
+- Intro: resplandor animado, mensajes rotativos y barra de carga.
+
+### Sexta tanda (sin compilar)
+- Búsqueda y biblioteca: encabezado nuevo; buscador redondeado con icono; estados vacíos con icono.
+- Ajustes: la sección de IA va en una tarjeta.
+- Archivo nuevo: ui/common/Decor.kt.
+- Pendiente: perfil, resto de ajustes y botones, caché sin conexión.

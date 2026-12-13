@@ -76,6 +76,8 @@ class SettingsStore(private val context: Context) {
             p[A_AMOLED] = n.amoled
             p[A_DENSITY] = n.density.name
             p[A_FONT] = n.font.name
+            p[A_ACCENT] = n.accent.name
+            p[A_CORNERS] = n.corners.name
         }
     }
 
@@ -87,6 +89,8 @@ class SettingsStore(private val context: Context) {
             amoled = this[A_AMOLED] ?: d.amoled,
             density = enumOrNull<AppDensity>(this[A_DENSITY]) ?: d.density,
             font = enumOrNull<AppFont>(this[A_FONT]) ?: d.font,
+            accent = enumOrNull<AppAccent>(this[A_ACCENT]) ?: d.accent,
+            corners = enumOrNull<AppCorners>(this[A_CORNERS]) ?: d.corners,
         )
     }
 
@@ -115,6 +119,8 @@ class SettingsStore(private val context: Context) {
 
         val A_PRESET = stringPreferencesKey("app_theme_preset")
         val A_AMOLED = booleanPreferencesKey("app_amoled")
+        val A_ACCENT = stringPreferencesKey("app_accent")
+        val A_CORNERS = stringPreferencesKey("app_corners")
         val A_FONT = stringPreferencesKey("app_font")
         val A_DENSITY = stringPreferencesKey("app_density")
     }

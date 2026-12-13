@@ -1,5 +1,10 @@
 package com.lyria.reader.ui.library
 
+import com.lyria.reader.ui.common.PageHeader
+import com.lyria.reader.ui.common.EmptyState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -54,16 +59,13 @@ fun LibraryScreen(onOpenWork: (String) -> Unit) {
     }
 
     if (session !is SessionState.LoggedIn) {
-        Text(
-            stringResource(R.string.library_login),
-            modifier = Modifier.padding(24.dp),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        EmptyState(Icons.Filled.Lock, stringResource(R.string.library_login))
         return
     }
     val data = lists ?: run { LoadingBox(); return }
 
     Column(Modifier.fillMaxSize()) {
+        PageHeader("Tu biblioteca", "Tus listas, siempre a mano")
         ScrollableTabRow(selectedTabIndex = tab, edgePadding = 8.dp) {
             LibraryRepository.LIST_KEYS.forEachIndexed { i, key ->
                 Tab(
@@ -74,7 +76,7 @@ fun LibraryScreen(onOpenWork: (String) -> Unit) {
         }
         val items = data[LibraryRepository.LIST_KEYS[tab]].orEmpty()
         if (items.isEmpty()) {
-            Text(stringResource(R.string.library_empty), modifier = Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            EmptyState(Icons.Filled.FavoriteBorder, stringResource(R.string.library_empty))
         } else {
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(110.dp),

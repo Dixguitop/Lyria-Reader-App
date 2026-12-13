@@ -1,5 +1,9 @@
 package com.lyria.reader.ui.search
 
+import com.lyria.reader.ui.common.PageHeader
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Search
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -47,12 +51,15 @@ fun SearchScreen(onOpenWork: (String) -> Unit) {
     val state by vm.results.collectAsStateWithLifecycle()
 
     Column(Modifier.fillMaxSize()) {
+        PageHeader("Explorar", "Encuentra tu próxima historia")
         OutlinedTextField(
+            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+            shape = MaterialTheme.shapes.extraLarge,
             value = params.query,
             onValueChange = { q -> vm.update { it.copy(query = q) } },
             singleLine = true,
             placeholder = { Text(stringResource(R.string.search_hint)) },
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         )
         ChipRow(ORIGINS, params.origin) { v -> vm.update { it.copy(origin = v) } }
         ChipRow(STATUSES, params.status) { v -> vm.update { it.copy(status = v) } }

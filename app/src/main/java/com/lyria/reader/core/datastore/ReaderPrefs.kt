@@ -55,9 +55,18 @@ enum class AppDensity { Compact, Comfortable, Spacious }
 
 enum class AppFont(val label: String) { Poppins("Poppins"), Lora("Lora"), System("Sistema") }
 
+enum class AppAccent(val label: String, val argb: Long?) {
+    Theme("Del tema", null), Carmesi("Carmesí", 0xFFD90429), Rosa("Rosa", 0xFFFF2E78),
+    Violeta("Violeta", 0xFF9D4EDD), Ambar("Ámbar", 0xFFD97706)
+}
+
+enum class AppCorners(val label: String, val dp: Int) { Rectas("Rectas", 4), Suaves("Suaves", 16), Redondas("Redondas", 26) }
+
 data class AppAppearance(
     val preset: AppThemePreset = AppThemePreset.Lyria,
     val amoled: Boolean = false,
     val density: AppDensity = AppDensity.Comfortable,
     val font: AppFont = AppFont.Poppins,
+    val accent: AppAccent = AppAccent.Theme,
+    val corners: AppCorners = AppCorners.Suaves,
 )
