@@ -1,5 +1,23 @@
 package com.lyria.reader.ui.detail
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Close
+import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -140,7 +158,10 @@ private fun WorkContent(
         selected = emptySet()
     }
 
-    LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
+    BackHandler(enabled = selectionMode) { clearSelection() }
+
+    Column(Modifier.fillMaxSize()) {
+    LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
             Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 AsyncImage(
@@ -205,55 +226,6 @@ private fun WorkContent(
                 )
             }
         }
-        if (selectionMode) {
-            item {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Text(
-                            stringResource(R.string.selection_count, selected.size),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                        Text(
-                            stringResource(R.string.selection_cancel),
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.clickable { clearSelection() },
-                        )
-                    }
-                    Row(
-                        Modifier.fillMaxWidth().padding(top = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Text(
-                            stringResource(R.string.selection_mark_read),
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.clickable {
-                                onMarkBatch(selected, true)
-                                clearSelection()
-                            },
-                        )
-                        Text(
-                            stringResource(R.string.selection_mark_unread),
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.clickable {
-                                onMarkBatch(selected, false)
-                                clearSelection()
-                            },
-                        )
-                        Text(
-                            stringResource(R.string.selection_select_all),
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.clickable {
-                                selected = chapters.map { it.id }.toSet()
-                            },
-                        )
-                    }
-                }
-            }
-        }
         items(chapters, key = { it.id }) { ch ->
             val isSelected = ch.id in selected
             Column(
@@ -269,11 +241,17 @@ private fun WorkContent(
                             else toggleSelect(ch.id)
                         },
                     )
+                    .background(
+                        animateColorAsState(
+                            if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f) else Color.Transparent,
+                            label = "seleccion",
+                        ).value,
+                    )
                     .padding(horizontal = 16.dp, vertical = 10.dp),
             ) {
                 Text(
                     buildString {
-                        if (isSelected) append("✓ ")
+                        if (isSelected) append("● ")
                         append(stringResource(R.string.detail_chapter_label, ch.number))
                         if (ch.title.isNotBlank()) append(" — ").append(ch.title)
                     },
@@ -290,5 +268,35 @@ private fun WorkContent(
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
         }
+    }
+    AnimatedVisibility(selectionMode, enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
+        Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)) {
+            Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                Text(
+                    stringResource(R.string.selection_count, selected.size),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.padding(start = 8.dp, bottom = 8.dp),
+                )
+                Row(Modifier.fillMaxWidth()) {
+                    SelectionAction(Icons.Filled.CheckCircle, R.string.selection_mark_read) { onMarkBatch(selected, true); clearSelection() }
+                    SelectionAction(Icons.Filled.Refresh, R.string.selection_mark_unread) { onMarkBatch(selected, false); clearSelection() }
+                    SelectionAction(Icons.Filled.Menu, R.string.selection_select_all) { selected = chapters.map { it.id }.toSet() }
+                    SelectionAction(Icons.Filled.Close, R.string.selection_cancel) { clearSelection() }
+                }
+            }
+        }
+    }
+    }
+}
+
+@Composable
+private fun RowScope.SelectionAction(icon: ImageVector, label: Int, onClick: () -> Unit) {
+    Column(
+        Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick).padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        Text(stringResource(label), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
     }
 }

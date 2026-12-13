@@ -1,5 +1,6 @@
 package com.lyria.reader.ui.settings
 
+import com.lyria.reader.core.datastore.AppFont
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -121,6 +122,17 @@ fun PersonalizationScreen(onBack: () -> Unit) {
                 }
                 DensityChip(AppDensity.Spacious, R.string.personalization_density_spacious, appearance.density) {
                     scope.launch { container.settingsStore.updateAppearance { a -> a.copy(density = it) } }
+                }
+            }
+
+            Text("Tipografía", style = MaterialTheme.typography.titleMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AppFont.entries.forEach { f ->
+                    FilterChip(
+                        selected = appearance.font == f,
+                        onClick = { scope.launch { container.settingsStore.updateAppearance { it.copy(font = f) } } },
+                        label = { Text(f.label) },
+                    )
                 }
             }
 

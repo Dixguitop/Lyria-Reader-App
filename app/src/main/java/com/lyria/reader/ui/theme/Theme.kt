@@ -1,5 +1,16 @@
 package com.lyria.reader.ui.theme
 
+import androidx.compose.material3.Typography
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import com.lyria.reader.core.datastore.AppFont
+import com.lyria.reader.R
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import com.lyria.reader.core.datastore.AppDensity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -9,8 +20,8 @@ import androidx.compose.ui.graphics.Color
 import com.lyria.reader.core.datastore.AppAppearance
 import com.lyria.reader.core.datastore.AppThemePreset
 
-val LyriaRed = Color(0xFFE5173F)
-val LyriaRedDark = Color(0xFF8E0F28)
+val LyriaRed = Color(0xFFF00032)
+val LyriaRedDark = Color(0xFF9C001F)
 val LyriaBlack = Color(0xFF0B0709)
 val LyriaSurface = Color(0xFF150D10)
 val LyriaSurfaceHigh = Color(0xFF241519)
@@ -41,6 +52,27 @@ private fun paletteFor(preset: AppThemePreset, amoled: Boolean): Palette {
         AppThemePreset.Lyria -> Palette(LyriaBlack, LyriaSurface, LyriaSurfaceHigh, LyriaRed, LyriaOnDark, Color(0xFFD1B8BE), true)
     }
     return if (amoled && base.dark) base.copy(bg = Color.Black, surface = Color(0xFF0A0A0A), surface2 = Color(0xFF141414)) else base
+}
+
+private fun typographyFor(font: AppFont): Typography {
+    val family = when (font) {
+        AppFont.Poppins -> FontFamily(
+            Font(R.font.poppins_regular),
+            Font(R.font.poppins_medium, FontWeight.Medium),
+            Font(R.font.poppins_bold, FontWeight.Bold),
+        )
+        AppFont.Lora -> FontFamily(Font(R.font.lora))
+        AppFont.System -> FontFamily.Default
+    }
+    fun TextStyle.f() = copy(fontFamily = family)
+    val t = Typography()
+    return Typography(
+        t.displayLarge.f(), t.displayMedium.f(), t.displaySmall.f(),
+        t.headlineLarge.f(), t.headlineMedium.f(), t.headlineSmall.f(),
+        t.titleLarge.f(), t.titleMedium.f(), t.titleSmall.f(),
+        t.bodyLarge.f(), t.bodyMedium.f(), t.bodySmall.f(),
+        t.labelLarge.f(), t.labelMedium.f(), t.labelSmall.f(),
+    )
 }
 
 @Composable
@@ -77,5 +109,14 @@ fun LyriaTheme(appearance: AppAppearance = AppAppearance(), content: @Composable
             error = Color(0xFFB00020),
         )
     }
-    MaterialTheme(colorScheme = scheme, content = content)
+    // La densidad escala todos los dp/sp: espaciados, tarjetas, listas y texto.
+    val base = LocalDensity.current
+    val factor = when (appearance.density) {
+        AppDensity.Compact -> 0.86f
+        AppDensity.Comfortable -> 1f
+        AppDensity.Spacious -> 1.12f
+    }
+    CompositionLocalProvider(LocalDensity provides Density(base.density * factor, base.fontScale)) {
+        MaterialTheme(colorScheme = scheme, typography = typographyFor(appearance.font), content = content)
+    }
 }

@@ -1,5 +1,8 @@
 package com.lyria.reader.ui.navigation
 
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -94,11 +97,13 @@ fun SideDrawer(
                 exit = slideOutHorizontally(tween(180)) { -it },
                 modifier = Modifier.align(Alignment.CenterStart),
             ) {
+                Surface(color = MaterialTheme.colorScheme.surface, contentColor = MaterialTheme.colorScheme.onSurface) {
                 Column(
                     Modifier
                         .fillMaxHeight()
                         .width(300.dp)
-                        .background(MaterialTheme.colorScheme.surface)
+                        .statusBarsPadding()
+                        .navigationBarsPadding()
                         .verticalScroll(rememberScrollState()),
                 ) {
                     // Header
@@ -166,6 +171,11 @@ fun SideDrawer(
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 Text(
+                                    "Ver y editar perfil",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = LyriaRed,
+                                )
+                                Text(
                                     user.correo,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -221,6 +231,7 @@ fun SideDrawer(
                     }
 
                     Spacer(Modifier.height(24.dp))
+                }
                 }
             }
         }

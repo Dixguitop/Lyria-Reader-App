@@ -1,5 +1,8 @@
 package com.lyria.reader.ui.reader
 
+import androidx.compose.runtime.withFrameNanos
+import kotlin.coroutines.cancellation.CancellationException
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
@@ -124,12 +127,22 @@ fun VerticalImages(
             onPosition(i.coerceAtMost(urls.lastIndex.coerceAtLeast(0)), o, percent)
         }
     }
-    LaunchedEffect(autoScroll, scrollSpeed, urls.size) {
+    val density = LocalDensity.current.density
+    LaunchedEffect(autoScroll, scrollSpeed, urls.size, density) {
         if (!autoScroll || urls.isEmpty()) return@LaunchedEffect
-        val pxPerSec = (scrollSpeed * 1.3f).coerceAtLeast(8f)
+        // Curva cuadrática: 1 = 15 dp/s, 100 = 2015 dp/s.
+        val pxPerSec = (15f + scrollSpeed * scrollSpeed * 0.2f) * density
+        var last = withFrameNanos { it }
         while (isActive) {
-            listState.scrollBy(pxPerSec / 30f)
-            delay(33)
+            val now = withFrameNanos { it }
+            val delta = pxPerSec * ((now - last) / 1e9f).coerceAtMost(0.1f)
+            last = now
+            try {
+                listState.scrollBy(delta)
+            } catch (e: CancellationException) {
+                // El dedo tiene prioridad sobre el auto-scroll; se reanuda al soltar.
+                if (!isActive) throw e
+            }
         }
     }
 

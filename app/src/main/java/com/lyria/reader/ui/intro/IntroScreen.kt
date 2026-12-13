@@ -1,5 +1,6 @@
 package com.lyria.reader.ui.intro
 
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -42,10 +43,10 @@ import kotlinx.coroutines.launch
 
 private data class IntroUi(val loaded: Boolean, val res: Int?)
 
-private const val AUTO_ADVANCE_MS = 2800L
+private const val AUTO_ADVANCE_MS = 600L
 
 @Composable
-fun IntroScreen(session: IntroSession, onFinish: () -> Unit) {
+fun IntroScreen(session: IntroSession, preload: suspend () -> Unit, onFinish: () -> Unit) {
     val ui by produceState(IntroUi(loaded = false, res = null), session) {
         value = IntroUi(loaded = true, res = session.imageRes.await())
     }
@@ -58,7 +59,8 @@ fun IntroScreen(session: IntroSession, onFinish: () -> Unit) {
 
     LaunchedEffect(ui.loaded) {
         if (!ui.loaded) return@LaunchedEffect
-        // Secuencia de entrada
+        // Carga real en paralelo con la animación; máximo 6 s de espera.
+        val loading = launch { withTimeoutOrNull(6_000) { preload() } }
         launch {
             imageAlpha.animateTo(1f, tween(700, easing = FastOutSlowInEasing))
         }
@@ -77,6 +79,7 @@ fun IntroScreen(session: IntroSession, onFinish: () -> Unit) {
             hintAlpha.animateTo(1f, tween(400))
         }
         delay(AUTO_ADVANCE_MS)
+        loading.join()
         onFinish()
     }
 
@@ -88,10 +91,6 @@ fun IntroScreen(session: IntroSession, onFinish: () -> Unit) {
                     listOf(LyriaBlack, LyriaRedDark.copy(alpha = 0.35f), LyriaBlack),
                 ),
             )
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-            ) { onFinish() }
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(24.dp),
     ) {
@@ -124,7 +123,7 @@ fun IntroScreen(session: IntroSession, onFinish: () -> Unit) {
                     .padding(top = titleOffset.value.dp),
             )
             Text(
-                stringResource(R.string.welcome_tap_continue),
+                "Preparando tu biblioteca…",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.alpha(hintAlpha.value),

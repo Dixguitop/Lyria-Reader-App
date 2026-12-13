@@ -128,7 +128,7 @@ fun ReaderSettingsSheet(
                 )
             }
             if (prefs.autoScroll && autoEnabled) {
-                val approxPx = (prefs.scrollSpeed * 1.3).roundToInt()
+                val approxPx = (15 + prefs.scrollSpeed * prefs.scrollSpeed * 0.2).roundToInt()
                 Text(stringResource(R.string.reader_scroll_speed, prefs.scrollSpeed, approxPx), style = MaterialTheme.typography.titleSmall)
                 Slider(
                     value = prefs.scrollSpeed.toFloat(),

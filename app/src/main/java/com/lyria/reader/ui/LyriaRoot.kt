@@ -1,5 +1,6 @@
 package com.lyria.reader.ui
 
+import com.lyria.reader.ui.home.preloadHome
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -61,7 +62,7 @@ fun LyriaRoot(container: AppContainer) {
         LaunchedEffect(Unit) { container.authRepository.restore() }
 
         when {
-            !introDismissed -> IntroScreen(container.introSession, onFinish = container::dismissIntro)
+            !introDismissed -> IntroScreen(container.introSession, preload = { preloadHome(container.catalogRepository) }, onFinish = container::dismissIntro)
             onboardingDone == null -> Box(Modifier.fillMaxSize())
             onboardingDone == false -> OnboardingScreen(container.settingsStore, onFinished = {})
             else -> MainScaffold()

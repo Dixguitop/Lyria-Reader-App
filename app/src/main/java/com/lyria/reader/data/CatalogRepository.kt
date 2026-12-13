@@ -25,7 +25,12 @@ class CatalogRepository(private val api: LyriaApi) {
     /** Ficha en memoria 5 min: la comparten la ficha y el lector, y evita pedirla dos veces a la vez. */
     private val workCache = SingleFlightCache(TtlCache<String, Work>(maxSize = 30, ttlMs = 5 * 60_000L))
 
-    suspend fun search(q: CatalogQuery): ApiResult<CatalogPage> = safeApiCall {
+    /** Caché corta: lo precargado en la intro lo reutiliza el inicio. */
+    private val searchCache = SingleFlightCache(TtlCache<CatalogQuery, CatalogPage>(maxSize = 20, ttlMs = 60_000L))
+
+    suspend fun search(q: CatalogQuery): ApiResult<CatalogPage> = searchCache.get(q) { fetch(q) }
+
+    private suspend fun fetch(q: CatalogQuery): ApiResult<CatalogPage> = safeApiCall {
         val r = api.catalog(
             title = q.title.trim().ifEmpty { null }, origin = q.origin, status = q.status,
             demographic = q.demographic, sort = q.sort, limit = q.limit.coerceIn(1, 200),

@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.coroutineScope
 
 /** Mismas 5 estanterías que la web (useHomeShelves.js). */
 enum class Shelf(@StringRes val title: Int, val sort: String, val origin: String? = null) {
@@ -27,6 +28,11 @@ enum class Shelf(@StringRes val title: Int, val sort: String, val origin: String
     TopRated(R.string.shelf_top_rated, "rating"),
     NewTitles(R.string.shelf_new, "createdAt"),
     Manhwa(R.string.shelf_manhwa, "followedCount", "ko"),
+}
+
+/** Precarga real de las estanterías del inicio. */
+suspend fun preloadHome(repo: CatalogRepository) = coroutineScope {
+    Shelf.entries.forEach { launch { repo.search(CatalogQuery(sort = it.sort, origin = it.origin, limit = 15)) } }
 }
 
 class HomeViewModel(private val repo: CatalogRepository, history: HistoryRepository) : ViewModel() {

@@ -53,8 +53,11 @@ enum class AppThemePreset(val id: String, val label: String) {
 
 enum class AppDensity { Compact, Comfortable, Spacious }
 
+enum class AppFont(val label: String) { Poppins("Poppins"), Lora("Lora"), System("Sistema") }
+
 data class AppAppearance(
     val preset: AppThemePreset = AppThemePreset.Lyria,
     val amoled: Boolean = false,
     val density: AppDensity = AppDensity.Comfortable,
+    val font: AppFont = AppFont.Poppins,
 )
