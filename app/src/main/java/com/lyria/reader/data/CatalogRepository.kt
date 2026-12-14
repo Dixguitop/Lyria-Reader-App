@@ -21,7 +21,14 @@ data class CatalogQuery(
 
 data class CatalogPage(val items: List<Work>, val total: Int)
 
-class CatalogRepository(private val api: LyriaApi) {
+/**
+ * [offlineWork]: respaldo sin conexión. Si la ficha no se puede pedir por falta de red y la obra tiene capítulos
+ * descargados, se devuelve una ficha reconstruida con ellos (así no se muestra un error de conexión innecesario).
+ */
+class CatalogRepository(
+    private val api: LyriaApi,
+    private val offlineWork: (suspend (String) -> Work?)? = null,
+) {
     /** Ficha en memoria 5 min: la comparten la ficha y el lector, y evita pedirla dos veces a la vez. */
     private val workCache = SingleFlightCache(TtlCache<String, Work>(maxSize = 30, ttlMs = 5 * 60_000L))
 
@@ -38,5 +45,9 @@ class CatalogRepository(private val api: LyriaApi) {
         CatalogPage(r.data.map { it.toWork() }, r.total)
     }
 
-    suspend fun work(id: String): ApiResult<Work> = workCache.get(id) { safeApiCall { api.work(id).toWork() } }
+    suspend fun work(id: String): ApiResult<Work> {
+        val r = workCache.get(id) { safeApiCall { api.work(id).toWork() } }
+        if (r is ApiResult.NetworkError) offlineWork?.invoke(id)?.let { return ApiResult.Success(it) }
+        return r
+    }
 }

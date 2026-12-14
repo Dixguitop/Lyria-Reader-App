@@ -95,7 +95,7 @@ fun ReaderScreen(
             initializer {
                 ReaderViewModel(
                     mangaId, chapterId, container.catalogRepository, container.chapterRepository,
-                    container.progressRepository, container.historyRepository, container.settingsStore, container.appScope,
+                    container.progressRepository, container.historyRepository, container.settingsStore, container.appScope, container.downloadRepository,
                 )
             }
         },

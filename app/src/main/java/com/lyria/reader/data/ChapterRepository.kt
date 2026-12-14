@@ -22,6 +22,15 @@ class ChapterRepository(private val api: LyriaApi) {
             }
         }
 
+    /** Sin caché: para las descargas, que no deben guardar una lista de páginas vieja. */
+    suspend fun fresh(mangaId: String, chapterNumber: String): ApiResult<ChapterContent> {
+        val r = safeApiCall { api.chapterPages(mangaId, chapterNumber) }
+        return when (r) {
+            is ApiResult.Success -> toContent(r.data)
+            else -> r.failureOrNull()!!
+        }
+    }
+
     internal fun toContent(dto: ChapterPagesDto): ApiResult<ChapterContent> {
         val isNovel = dto.type == "novel" || (dto.paragraphs.isNotEmpty() && dto.full.isEmpty())
         if (isNovel) {

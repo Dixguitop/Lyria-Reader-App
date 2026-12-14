@@ -87,3 +87,28 @@ Sigue pendiente: rediseño de búsqueda, biblioteca, perfil y ajustes; resto de 
 - Arreglo: todos esos usos pasan a `MaterialTheme.colorScheme.primary` / `background`. Ya no queda ningún `LyriaRed` fuera de `Theme.kt` (allí solo define el preset "Lyria").
 - Se mantienen a propósito colores fijos: las muestras de color de los presets en Personalización, los fondos del lector (Oscuro/Claro/Sepia) y el degradado negro del banner del Inicio.
 - Pendiente conocido: el fondo de la ventana (`themes.xml`) es un negro fijo `#0B0709`; con temas claros puede verse un destello oscuro al abrir la app antes de que cargue Compose.
+
+
+---
+
+# Tanda 2 — Descargas y modo sin conexión (prioridades 1–3)
+
+**Estado: código escrito, NO compilado ni ejecutado.** El entorno de trabajo no tiene Android SDK ni acceso a Maven/Google. Hay que compilar y probar en un dispositivo antes de darlo por bueno.
+
+## Qué se hizo
+- **Room v2** con migración explícita 1→2: obras descargadas, capítulos/tareas, páginas y progreso pendiente de sincronizar.
+- **Carpeta (SAF)**: selector del sistema, permiso persistente, comprobación de salud (sin carpeta / permiso perdido / no disponible) con diálogo explicativo, cambio en Ajustes con aviso de consecuencias (no se copia ni se mueve nada; el permiso anterior se conserva). Estructura: `Lyria Downloads/<Obra>/portada.* + Capítulo 001/001.jpg…`.
+- **Motor** (`DownloadEngine`): 3 páginas en paralelo por capítulo, capítulos simultáneos configurables (1–3), reintentos, verificación de tamaño, borrado de parciales, progreso/velocidad/ETA, pausa/reanudar/cancelar/reintentar reales, espera de red, error de espacio.
+- **Segundo plano**: WorkManager (expedited, restricción de red, «solo Wi-Fi») + servicio en primer plano `dataSync`; notificaciones con Pausar/Cancelar/Reanudar; reanudación al abrir la app.
+- **Centro de descargas** (menú lateral): secciones Activas/En cola/Pausadas/Completadas/Fallidas, tarjetas, controles globales, limpiar historial sin borrar archivos.
+- **Ficha**: descargar capítulo/todo/selección (pulsación larga), estado por capítulo.
+- **Sin conexión**: pestaña «Descargadas» en Biblioteca (sin cuenta ni internet), ficha reconstruida desde Room, lector que lee de la carpeta local, progreso leído sin red en cola y sincronizado al volver la conexión.
+
+## Limitaciones conocidas
+- Reanudación **por página**, no por bytes (el servidor ignora `Range`).
+- Android puede detener tareas en segundo plano (ahorro de batería, límite de 6 h de `dataSync` en Android 15); la cola vive en Room y se retoma sola.
+- Si el usuario borra archivos fuera de la app, el capítulo se marca como fallido al abrirlo.
+- Pruebas: hay tests unitarios de nombres de archivo y velocidad/ETA; el motor y la interfaz no tienen pruebas (nada se pudo ejecutar).
+
+## Pendiente (prioridades 4–9)
+Lyria AI + botón flotante, mejoras del lector (botones anterior/siguiente), contraste de la introducción, rediseño del perfil, diálogos centrados + «Acerca de», revisión general.

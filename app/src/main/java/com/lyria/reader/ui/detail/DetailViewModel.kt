@@ -4,6 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lyria.reader.R
 import com.lyria.reader.core.common.ApiResult
+import com.lyria.reader.core.download.DownloadItem
+import com.lyria.reader.core.download.DownloadRepository
+import com.lyria.reader.core.download.EnqueueResult
+import com.lyria.reader.domain.Chapter
 import com.lyria.reader.data.AuthRepository
 import com.lyria.reader.data.CatalogRepository
 import com.lyria.reader.core.database.ReadingHistoryEntity
@@ -33,6 +37,7 @@ class DetailViewModel(
     private val auth: AuthRepository,
     private val progress: ProgressRepository,
     private val history: HistoryRepository,
+    private val downloads: DownloadRepository,
 ) : ViewModel() {
     private val _state = MutableStateFlow<UiState<Work>>(UiState.Loading)
     val state: StateFlow<UiState<Work>> = _state.asStateFlow()
@@ -49,6 +54,25 @@ class DetailViewModel(
     /** Capítulos leídos: historial local (≥95 %) más los de la cuenta, si hay sesión. */
     val readIds: StateFlow<Set<String>> = combine(history.readIds(workId), serverRead) { local, server -> local.toSet() + server }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+
+    /** Estado de descarga de cada capítulo de la obra (por id de capítulo). */
+    val downloadStates: StateFlow<Map<String, DownloadItem>> = downloads.chapterItems(workId)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    private val _enqueued = MutableSharedFlow<EnqueueResult>(extraBufferCapacity = 1)
+    val enqueued: SharedFlow<EnqueueResult> = _enqueued.asSharedFlow()
+
+    /** La carpeta ya se comprobó en la UI (FolderGate); aun así el repositorio la valida y lo notifica si falla. */
+    fun download(chapters: List<Chapter>) {
+        val work = (_state.value as? UiState.Content)?.data ?: return
+        if (chapters.isEmpty()) return
+        viewModelScope.launch { _enqueued.emit(downloads.enqueue(work, chapters)) }
+    }
+
+    fun pauseDownload(c: String) { viewModelScope.launch { downloads.pause(workId, c) } }
+    fun resumeDownload(c: String) { viewModelScope.launch { downloads.resume(workId, c) } }
+    fun cancelDownload(c: String) { viewModelScope.launch { downloads.cancel(workId, c) } }
+    fun deleteDownload(c: String) { viewModelScope.launch { downloads.delete(workId, c) } }
 
     private val _messages = MutableSharedFlow<Int>(extraBufferCapacity = 1)
     /** IDs de string para mostrar en el Snackbar. */

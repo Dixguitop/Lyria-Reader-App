@@ -7,6 +7,8 @@ import com.lyria.reader.core.common.failureOrNull
 import com.lyria.reader.core.database.ReadingHistoryEntity
 import com.lyria.reader.core.datastore.ReaderPrefs
 import com.lyria.reader.core.datastore.SettingsStore
+import com.lyria.reader.core.download.DownloadRepository
+import com.lyria.reader.core.download.LocalContent
 import com.lyria.reader.data.CatalogRepository
 import com.lyria.reader.data.ChapterRepository
 import com.lyria.reader.data.HistoryRepository
@@ -26,6 +28,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 data class StartPosition(val index: Int = 0, val offsetPx: Int = 0, val percent: Int = 0)
 
@@ -47,6 +50,8 @@ class ReaderViewModel(
     private val settings: SettingsStore,
     /** Vive más que el ViewModel: permite guardar la posición al salir del lector. */
     private val appScope: CoroutineScope,
+    /** Descargas: si el capítulo está descargado se lee de la carpeta local, sin tocar la red. */
+    private val downloads: DownloadRepository? = null,
     private val now: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
 
@@ -65,9 +70,26 @@ class ReaderViewModel(
     fun load() {
         _state.value = UiState.Loading
         viewModelScope.launch {
-            val workResult = catalog.work(mangaId)
-            val work = (workResult as? ApiResult.Success)?.data
-            if (work == null) { _state.value = UiState.Failed(workResult.failureOrNull()!!); return@launch }
+            // 1) ¿Está descargado? Entonces las páginas salen del dispositivo y la red solo aporta la ficha (opcional).
+            val local = downloads?.localContent(mangaId, chapterId)
+            val localContent: ChapterContent? = when (local) {
+                is LocalContent.Images -> ChapterContent.Images(full = local.pages, saver = local.pages)
+                is LocalContent.Novel -> ChapterContent.Novel(local.paragraphs)
+                else -> null
+            }
+
+            val work: Work?
+            var failure: ApiResult<Nothing>? = null
+            if (localContent != null) {
+                // Sin esperar a una red lenta: 3 s para la ficha online; si no llega, la ficha sale de las descargas.
+                work = withTimeoutOrNull(3_000) { (catalog.work(mangaId) as? ApiResult.Success)?.data }
+                    ?: downloads?.offlineWork(mangaId)
+            } else {
+                val workResult = catalog.work(mangaId)
+                work = (workResult as? ApiResult.Success)?.data
+                if (work == null) failure = workResult.failureOrNull()
+            }
+            if (work == null) { _state.value = UiState.Failed(failure ?: ApiResult.HttpError(404, "Obra no encontrada")); return@launch }
 
             val display = ChapterOrdering.forDisplay(work.chapters)
             val chapter = display.firstOrNull { it.id == chapterId } ?: work.chapters.firstOrNull { it.id == chapterId }
@@ -76,9 +98,14 @@ class ReaderViewModel(
                 return@launch
             }
 
-            val contentResult = chapters.content(mangaId, chapter.number)
-            val content = (contentResult as? ApiResult.Success)?.data
-            if (content == null) { _state.value = UiState.Failed(contentResult.failureOrNull()!!); return@launch }
+            val content: ChapterContent
+            if (localContent != null) {
+                content = localContent
+            } else {
+                val contentResult = chapters.content(mangaId, chapter.number)
+                content = (contentResult as? ApiResult.Success)?.data
+                    ?: run { _state.value = UiState.Failed(contentResult.failureOrNull()!!); return@launch }
+            }
 
             val saved = history.get(mangaId, chapterId)
             // Un capítulo ya terminado se reabre desde el principio.

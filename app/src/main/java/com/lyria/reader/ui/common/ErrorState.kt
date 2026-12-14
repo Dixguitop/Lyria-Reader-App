@@ -22,6 +22,9 @@ import androidx.compose.ui.unit.dp
 import com.lyria.reader.R
 import com.lyria.reader.core.common.ApiResult
 
+/** Abre el centro de descargas desde cualquier pantalla de error de red (lo provee LyriaRoot). */
+val LocalOpenDownloads = androidx.compose.runtime.compositionLocalOf<(() -> Unit)?> { null }
+
 @Composable
 fun failureMessage(error: ApiResult<Nothing>): String = when (error) {
     ApiResult.Unauthorized -> stringResource(R.string.error_session)
@@ -54,6 +57,10 @@ fun ErrorState(error: ApiResult<Nothing>, onRetry: () -> Unit, modifier: Modifie
     ) {
         Text(failureMessage(error), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurface)
         Button(onClick = onRetry) { Text(stringResource(R.string.retry)) }
+        val openDownloads = LocalOpenDownloads.current
+        if (error is ApiResult.NetworkError && openDownloads != null) {
+            androidx.compose.material3.OutlinedButton(onClick = openDownloads) { Text(stringResource(R.string.dl_open_center)) }
+        }
     }
 }
 

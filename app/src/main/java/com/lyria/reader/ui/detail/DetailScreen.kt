@@ -71,7 +71,15 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import coil.compose.AsyncImage
 import com.lyria.reader.R
+import com.lyria.reader.core.download.DownloadItem
+import com.lyria.reader.core.download.DownloadState
+import com.lyria.reader.core.download.EnqueueResult
+import com.lyria.reader.domain.Chapter
 import com.lyria.reader.domain.ChapterOrdering
+import com.lyria.reader.ui.downloads.DlIcons
+import com.lyria.reader.ui.downloads.rememberFolderGate
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import com.lyria.reader.domain.Work
 import com.lyria.reader.ui.common.ErrorState
 import com.lyria.reader.ui.common.LoadingBox
@@ -94,7 +102,7 @@ fun DetailScreen(workId: String, onBack: () -> Unit, onOpenChapter: (mangaId: St
         factory = viewModelFactory {
             initializer { DetailViewModel(
                 workId, container.catalogRepository, container.libraryRepository, container.authRepository,
-                container.progressRepository, container.historyRepository,
+                container.progressRepository, container.historyRepository, container.downloadRepository,
             ) }
         },
     )
@@ -104,9 +112,22 @@ fun DetailScreen(workId: String, onBack: () -> Unit, onOpenChapter: (mangaId: St
     val readIds by vm.readIds.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
+    val dlStates by vm.downloadStates.collectAsStateWithLifecycle()
+    val gate = rememberFolderGate()
 
     LaunchedEffect(vm) {
         vm.messages.collect { snackbar.showSnackbar(context.getString(it)) }
+    }
+    LaunchedEffect(vm) {
+        vm.enqueued.collect { r ->
+            when (r) {
+                is EnqueueResult.Queued -> snackbar.showSnackbar(
+                    if (r.queued > 0) context.resources.getQuantityString(R.plurals.dl_snack_queued, r.queued, r.queued)
+                    else context.getString(R.string.dl_snack_nothing_new),
+                )
+                is EnqueueResult.FolderNotReady -> gate.require { }
+            }
+        }
     }
 
     Scaffold(
@@ -126,6 +147,10 @@ fun DetailScreen(workId: String, onBack: () -> Unit, onOpenChapter: (mangaId: St
                     onToggleFavorite = vm::toggleFavorite,
                     onOpenChapter = { onOpenChapter(workId, it) },
                     onMarkBatch = { ids, read -> vm.markBatchRead(ids, read) },
+                    dlStates = dlStates,
+                    onDownload = { list -> gate.require { vm.download(list) } },
+                    onPauseDl = vm::pauseDownload, onResumeDl = vm::resumeDownload,
+                    onCancelDl = vm::cancelDownload, onDeleteDl = vm::deleteDownload,
                 )
             }
         }
@@ -142,7 +167,14 @@ private fun WorkContent(
     onToggleFavorite: () -> Unit,
     onOpenChapter: (String) -> Unit,
     onMarkBatch: (Collection<String>, Boolean) -> Unit,
+    dlStates: Map<String, DownloadItem>,
+    onDownload: (List<Chapter>) -> Unit,
+    onPauseDl: (String) -> Unit,
+    onResumeDl: (String) -> Unit,
+    onCancelDl: (String) -> Unit,
+    onDeleteDl: (String) -> Unit,
 ) {
+    var removeTarget by remember { mutableStateOf<String?>(null) }
     val chapters = remember(work) { ChapterOrdering.forDisplay(work.chapters) }
     var expanded by rememberSaveable { mutableStateOf(false) }
     var selectionMode by rememberSaveable { mutableStateOf(false) }
@@ -163,8 +195,30 @@ private fun WorkContent(
 
     BackHandler(enabled = selectionMode) { clearSelection() }
 
+    removeTarget?.let { id ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { removeTarget = null },
+            title = { Text(stringResource(R.string.dl_confirm_delete_title)) },
+            text = { Text(stringResource(R.string.dl_confirm_delete_text, work.title, chapters.firstOrNull { it.id == id }?.number.orEmpty())) },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { onDeleteDl(id); removeTarget = null }) { Text(stringResource(R.string.dl_delete)) } },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { removeTarget = null }) { Text(stringResource(R.string.dl_keep)) } },
+        )
+    }
+
     Column(Modifier.fillMaxSize()) {
     LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 24.dp)) {
+        if (work.offline) item {
+            Surface(
+                color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+            ) {
+                Text(
+                    stringResource(R.string.dl_offline_banner) + ". " + stringResource(R.string.dl_offline_chapters_only),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.padding(12.dp),
+                )
+            }
+        }
         item {
             Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 AsyncImage(
@@ -196,6 +250,16 @@ private fun WorkContent(
                 Button(onClick = { onOpenChapter(resume.first) }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).height(52.dp), shape = RoundedCornerShape(16.dp)) {
                     Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
                     Text(stringResource(R.string.detail_continue, resume.second))
+                }
+            }
+            if (!work.offline && chapters.isNotEmpty()) {
+                OutlinedButton(
+                    onClick = { onDownload(chapters) },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).height(48.dp),
+                    shape = RoundedCornerShape(16.dp),
+                ) {
+                    Icon(DlIcons.Download, contentDescription = null)
+                    Text(stringResource(R.string.dl_download_all), modifier = Modifier.padding(start = 8.dp))
                 }
             }
             OutlinedButton(onClick = onToggleFavorite, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(48.dp), shape = RoundedCornerShape(16.dp)) {
@@ -232,7 +296,7 @@ private fun WorkContent(
         }
         items(chapters, key = { it.id }) { ch ->
             val isSelected = ch.id in selected
-            Column(
+            Row(
                 Modifier
                     .fillMaxWidth()
                     .combinedClickable(
@@ -251,8 +315,10 @@ private fun WorkContent(
                             label = "seleccion",
                         ).value,
                     )
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                    .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
+              Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
                 Text(
                     buildString {
                         if (isSelected) append("● ")
@@ -269,6 +335,12 @@ private fun WorkContent(
                     ).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+              }
+                if (!selectionMode) ChapterDownloadControl(
+                    dlStates[ch.id], canDownload = !work.offline,
+                    onDownload = { onDownload(listOf(ch)) }, onPause = { onPauseDl(ch.id) }, onResume = { onResumeDl(ch.id) },
+                    onCancel = { onCancelDl(ch.id) }, onRemove = { removeTarget = ch.id },
+                )
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
         }
@@ -282,6 +354,9 @@ private fun WorkContent(
                     modifier = Modifier.padding(start = 8.dp, bottom = 8.dp),
                 )
                 Row(Modifier.fillMaxWidth()) {
+                    if (!work.offline) SelectionAction(DlIcons.Download, R.string.dl_download_selected) {
+                        onDownload(chapters.filter { it.id in selected }); clearSelection()
+                    }
                     SelectionAction(Icons.Filled.CheckCircle, R.string.selection_mark_read) { onMarkBatch(selected, true); clearSelection() }
                     SelectionAction(Icons.Filled.Refresh, R.string.selection_mark_unread) { onMarkBatch(selected, false); clearSelection() }
                     SelectionAction(Icons.Filled.Menu, R.string.selection_select_all) { selected = chapters.map { it.id }.toSet() }
@@ -290,6 +365,36 @@ private fun WorkContent(
             }
         }
     }
+    }
+}
+
+@Composable
+private fun ChapterDownloadControl(
+    item: DownloadItem?, canDownload: Boolean,
+    onDownload: () -> Unit, onPause: () -> Unit, onResume: () -> Unit, onCancel: () -> Unit, onRemove: () -> Unit,
+) {
+    when (item?.state) {
+        null -> if (canDownload) IconButton(onClick = onDownload) {
+            Icon(DlIcons.Download, contentDescription = stringResource(R.string.dl_download_selected), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        DownloadState.COMPLETED -> IconButton(onClick = onRemove) {
+            Icon(Icons.Filled.CheckCircle, contentDescription = stringResource(R.string.dl_downloaded), tint = Color(0xFF4CAF50))
+        }
+        DownloadState.DOWNLOADING -> IconButton(onClick = onPause) {
+            Box(contentAlignment = Alignment.Center) {
+                androidx.compose.material3.CircularProgressIndicator(progress = { (item?.percent ?: 0) / 100f }, modifier = Modifier.size(28.dp), strokeWidth = 3.dp)
+                Icon(DlIcons.Pause, contentDescription = stringResource(R.string.dl_pause), modifier = Modifier.size(14.dp))
+            }
+        }
+        DownloadState.QUEUED -> IconButton(onClick = onCancel) {
+            Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.dl_cancel), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        DownloadState.PAUSED -> IconButton(onClick = onResume) {
+            Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.dl_resume), tint = MaterialTheme.colorScheme.primary)
+        }
+        DownloadState.FAILED -> IconButton(onClick = onResume) {
+            Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.dl_retry), tint = MaterialTheme.colorScheme.error)
+        }
     }
 }
 

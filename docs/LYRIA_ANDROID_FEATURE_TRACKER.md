@@ -17,7 +17,7 @@ Estados: PENDING · IN_PROGRESS · BLOCKED · DONE. Nada está DONE: no hay cód
 | 3 | Paginación infinita del catálogo | BLOCKED | El servidor no tiene offset |
 | 3 | Pantalla de mantenimiento | IN_PROGRESS | Usa lyria_maintenance.webp ante 503 con `maintenance:true` |
 | 4 | Lector nativo (imágenes + novela) | PENDING | |
-| 5 | Descargas locales, cola, centro de control, selección múltiple, offline | PENDING | Sin soporte de servidor necesario |
+| 5 | Descargas locales, cola, centro de control, selección múltiple, offline | IN_PROGRESS | Escrito sin compilar ni probar en dispositivo. Reanudación por página (el proxy de imágenes ignora Range). Ver informe, Tanda 2 |
 | 6 | Lyria AI chat/SSE | PENDING | |
 | 6 | Voz (Gemini Live) | BLOCKED | No verificado con proveedor real |
 | 6 | Herramientas nativas de IA (descargas, tema, perfil) | BLOCKED | Requiere decisión sobre ampliar `TOOL_DEFS` |

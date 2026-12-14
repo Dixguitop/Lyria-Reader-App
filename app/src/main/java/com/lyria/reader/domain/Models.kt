@@ -28,8 +28,12 @@ data class Work(
     val demographic: String?,
     val lastChapter: String?,
     val chapters: List<Chapter>,
+    /** Portada guardada en la carpeta de descargas (content://…). Solo existe en obras reconstruidas sin conexión. */
+    val localCover: String? = null,
+    /** true = ficha reconstruida desde las descargas (sin conexión), con solo los capítulos descargados. */
+    val offline: Boolean = false,
 ) {
-    val cover: String? get() = AssetUrls.resolve(coverRaw)
+    val cover: String? get() = localCover ?: AssetUrls.resolve(coverRaw)
 }
 
 data class LibraryItem(val id: String, val title: String, val coverRaw: String?) {

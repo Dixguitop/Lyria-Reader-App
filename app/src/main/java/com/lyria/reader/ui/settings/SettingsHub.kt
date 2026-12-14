@@ -15,6 +15,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.TextButton
+import com.lyria.reader.core.download.Formatters
+import com.lyria.reader.ui.downloads.rememberFolderGate
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -105,6 +110,75 @@ fun SettingsHub(
             stringResource(R.string.settings_ai_note),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+
+    val gate = rememberFolderGate()
+    val treeUri by container.settingsStore.downloadTreeUri.collectAsStateWithLifecycle(initialValue = null)
+    val parallel by container.settingsStore.downloadParallel.collectAsStateWithLifecycle(initialValue = 2)
+    val wifiOnly by container.settingsStore.downloadWifiOnly.collectAsStateWithLifecycle(initialValue = false)
+    val usedBytes by container.downloadRepository.totalBytes.collectAsStateWithLifecycle(initialValue = 0L)
+    var folderName by remember { mutableStateOf<String?>(null) }
+    var confirmChange by remember { mutableStateOf(false) }
+    LaunchedEffect(treeUri) {
+        folderName = treeUri?.let { withContext(Dispatchers.IO) { container.downloadFolder.displayName(it) } }
+    }
+
+    SectionCard(R.string.dl_set_section) {
+        Text(stringResource(R.string.dl_set_folder), style = MaterialTheme.typography.bodyMedium)
+        Text(
+            folderName ?: stringResource(if (treeUri == null) R.string.dl_set_folder_none else R.string.dl_gate_unavailable_title),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        OutlinedButton(
+            onClick = { if (treeUri == null) gate.pick() else confirmChange = true },
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text(stringResource(if (treeUri == null) R.string.dl_gate_pick else R.string.dl_set_change)) }
+        HorizontalDivider()
+        Text(stringResource(R.string.dl_set_parallel), style = MaterialTheme.typography.bodyMedium)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            (1..3).forEach { n ->
+                FilterChip(
+                    selected = parallel == n,
+                    onClick = { scope.launch { container.settingsStore.setDownloadParallel(n) } },
+                    label = { Text(n.toString()) },
+                )
+            }
+        }
+        Text(stringResource(R.string.dl_set_parallel_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        HorizontalDivider()
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.dl_set_wifi))
+                Text(stringResource(R.string.dl_set_wifi_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Switch(
+                checked = wifiOnly,
+                onCheckedChange = { v ->
+                    scope.launch {
+                        container.settingsStore.setDownloadWifiOnly(v)
+                        // La restricción de red es del Worker: se relanza si hay algo pendiente (lo ya descargado se conserva).
+                        if (container.database.downloadDao().queuedCount() > 0) container.downloadScheduler.ensureRunning(replace = true)
+                    }
+                },
+            )
+        }
+        HorizontalDivider()
+        Text(
+            stringResource(R.string.dl_set_size) + ": " + Formatters.bytes(usedBytes),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        OutlinedButton(onClick = { onNavigate(Routes.DOWNLOADS) }, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.dl_open_center))
+        }
+    }
+    if (confirmChange) {
+        AlertDialog(
+            onDismissRequest = { confirmChange = false },
+            title = { Text(stringResource(R.string.dl_change_title)) },
+            text = { Text(stringResource(R.string.dl_change_text)) },
+            confirmButton = { TextButton(onClick = { confirmChange = false; gate.pick() }) { Text(stringResource(R.string.dl_set_change)) } },
+            dismissButton = { TextButton(onClick = { confirmChange = false }) { Text(stringResource(R.string.dl_keep)) } },
         )
     }
 

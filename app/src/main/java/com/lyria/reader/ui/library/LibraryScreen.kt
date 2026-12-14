@@ -31,6 +31,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lyria.reader.R
 import com.lyria.reader.data.LibraryRepository
 import com.lyria.reader.data.SessionState
+import com.lyria.reader.core.network.AssetUrls
+import com.lyria.reader.ui.downloads.DlIcons
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.remember
 import com.lyria.reader.ui.common.CoverCard
 import com.lyria.reader.ui.common.LoadingBox
 import com.lyria.reader.ui.common.LocalContainer
@@ -51,30 +55,66 @@ fun LibraryScreen(onOpenWork: (String) -> Unit) {
     val container = LocalContainer.current
     val session by container.authRepository.state.collectAsStateWithLifecycle()
     val lists by container.libraryRepository.lists.collectAsStateWithLifecycle()
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    val net by container.networkMonitor.state.collectAsStateWithLifecycle()
+    val offlineRows by container.downloadRepository.offlineLibrary.collectAsStateWithLifecycle(initialValue = emptyList())
+    val loggedIn = session is SessionState.LoggedIn
+    val keys = LibraryRepository.LIST_KEYS
+    val downloadedTab = keys.size
+    // Sin conexión, la pestaña inicial es la de descargas (se decide una sola vez al entrar).
+    var tab by rememberSaveable { mutableIntStateOf(if (net.online) 0 else downloadedTab) }
 
     // Al entrar a la pestaña se refresca (el servidor es la fuente de verdad).
     LaunchedEffect(session) {
-        if (session is SessionState.LoggedIn) container.libraryRepository.refresh()
+        if (loggedIn) container.libraryRepository.refresh()
     }
 
-    if (session !is SessionState.LoggedIn) {
-        EmptyState(Icons.Filled.Lock, stringResource(R.string.library_login))
-        return
-    }
-    val data = lists ?: run { LoadingBox(); return }
+    // Sin sesión solo existe la pestaña de descargas (no necesita cuenta ni internet).
+    val effectiveTab = if (loggedIn) tab.coerceIn(0, downloadedTab) else downloadedTab
+    val tabKeys: List<Int> = if (loggedIn) (0..downloadedTab).toList() else listOf(downloadedTab)
 
     Column(Modifier.fillMaxSize()) {
         PageHeader("Tu biblioteca", "Tus listas, siempre a mano")
-        ScrollableTabRow(selectedTabIndex = tab, edgePadding = 8.dp) {
-            LibraryRepository.LIST_KEYS.forEachIndexed { i, key ->
-                Tab(
-                    selected = tab == i, onClick = { tab = i },
-                    text = { Text("${stringResource(labelFor(key))} (${data[key].orEmpty().size})") },
-                )
+        ScrollableTabRow(selectedTabIndex = tabKeys.indexOf(effectiveTab).coerceAtLeast(0), edgePadding = 8.dp) {
+            tabKeys.forEach { i ->
+                val label = if (i == downloadedTab) "${stringResource(R.string.lib_tab_downloaded)} (${offlineRows.size})"
+                else "${stringResource(labelFor(keys[i]))} (${lists?.get(keys[i]).orEmpty().size})"
+                Tab(selected = effectiveTab == i, onClick = { tab = i }, text = { Text(label) })
             }
         }
-        val items = data[LibraryRepository.LIST_KEYS[tab]].orEmpty()
+        if (!loggedIn) {
+            Text(
+                stringResource(R.string.library_login),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+        }
+        if (effectiveTab == downloadedTab) {
+            if (offlineRows.isEmpty()) {
+                EmptyState(DlIcons.Download, stringResource(R.string.dl_lib_empty_title) + "\n" + stringResource(R.string.dl_lib_empty_text))
+            } else {
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(110.dp),
+                    contentPadding = PaddingValues(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    items(offlineRows, key = { it.mangaId }) { row ->
+                        val res = androidx.compose.ui.platform.LocalContext.current.resources
+                        val sub = buildString {
+                            append(res.getQuantityString(R.plurals.dl_chapters_count, row.chapterCount, row.chapterCount))
+                            if (row.lastReadNumber != null && row.lastReadPercent != null) {
+                                append(" · ").append(res.getString(R.string.dl_last_read, row.lastReadNumber, row.lastReadPercent))
+                            }
+                        }
+                        CoverCard(row.title, row.coverUri ?: AssetUrls.resolve(row.coverRaw), onClick = { onOpenWork(row.mangaId) }, subtitle = sub)
+                    }
+                }
+            }
+            return@Column
+        }
+        val data = lists
+        if (data == null) { LoadingBox(); return@Column }
+        val items = data[keys[effectiveTab]].orEmpty()
         if (items.isEmpty()) {
             EmptyState(Icons.Filled.FavoriteBorder, stringResource(R.string.library_empty))
         } else {

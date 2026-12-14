@@ -41,4 +41,11 @@ object NetworkFactory {
             .build()
             .create(LyriaApi::class.java)
     }
+
+    /** Cliente para descargar imágenes: sin registro de peticiones y con timeouts de transferencia largos. */
+    fun createDownloadClient(): OkHttpClient = OkHttpClient.Builder()
+        .connectTimeout(30, TimeUnit.SECONDS)
+        .readTimeout(60, TimeUnit.SECONDS)
+        .retryOnConnectionFailure(true)
+        .build()
 }

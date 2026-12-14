@@ -312,4 +312,128 @@
     <string name="ob_sum_off">Desactivada</string>
     <string name="ob_sum_genres_value">%1$d elegidos</string>
 
+
+    <!-- ═══ Descargas ═══ -->
+    <string name="dl_channel_progress">Progreso de descargas</string>
+    <string name="dl_channel_result">Descargas terminadas</string>
+    <string name="dl_notif_starting">Preparando descargas…</string>
+    <string name="dl_notif_waiting">Esperando conexión…</string>
+    <string name="dl_notif_multi">Descargando %d capítulos</string>
+    <string name="dl_chapter_label">Capítulo %1$s</string>
+    <string name="dl_action_pause_all">Pausar</string>
+    <string name="dl_action_cancel_all">Cancelar</string>
+    <string name="dl_action_resume_all">Reanudar</string>
+    <string name="dl_notif_paused_title">Descargas en pausa</string>
+    <string name="dl_notif_paused_text">%d capítulos en pausa. Toca para abrir el centro de descargas.</string>
+    <string name="dl_notif_done_title">Descargas terminadas</string>
+    <plurals name="dl_notif_done_text">
+        <item quantity="one">%d capítulo descargado</item>
+        <item quantity="other">%d capítulos descargados</item>
+    </plurals>
+    <string name="dl_notif_done_with_errors">%1$d descargados, %2$d con error</string>
+
+    <string name="dl_err_unexpected">Error inesperado al descargar.</string>
+    <string name="dl_err_empty">El servidor no tiene páginas para este capítulo.</string>
+    <string name="dl_err_http">El servidor respondió con error %d.</string>
+    <string name="dl_err_network">Se interrumpió la conexión.</string>
+    <string name="dl_err_busy">El servidor está ocupado. Se reintentará.</string>
+    <string name="dl_err_folder">No se puede escribir en la carpeta de descargas. Revisa el permiso en Ajustes.</string>
+    <string name="dl_err_create">No se pudo crear el archivo en la carpeta de descargas.</string>
+    <string name="dl_err_incomplete">La descarga quedó incompleta.</string>
+    <string name="dl_err_not_image">El servidor no devolvió una imagen válida.</string>
+    <string name="dl_err_space">No hay espacio suficiente en el dispositivo.</string>
+    <string name="dl_err_missing_files">Faltan archivos de este capítulo en la carpeta de descargas.</string>
+
+    <string name="dl_title">Descargas</string>
+    <string name="dl_sec_active">Activas</string>
+    <string name="dl_sec_queued">En cola</string>
+    <string name="dl_sec_paused">Pausadas</string>
+    <string name="dl_sec_completed">Completadas</string>
+    <string name="dl_sec_failed">Fallidas</string>
+    <string name="dl_state_downloading">Descargando</string>
+    <string name="dl_state_queued">En cola</string>
+    <string name="dl_state_paused">En pausa</string>
+    <string name="dl_state_completed">Completado</string>
+    <string name="dl_state_failed">Fallida</string>
+    <string name="dl_pause">Pausar</string>
+    <string name="dl_resume">Reanudar</string>
+    <string name="dl_cancel">Cancelar</string>
+    <string name="dl_delete">Eliminar</string>
+    <string name="dl_retry">Reintentar</string>
+    <string name="dl_pause_all">Pausar todas</string>
+    <string name="dl_resume_all">Reanudar todas</string>
+    <string name="dl_cancel_all">Cancelar tareas</string>
+    <string name="dl_retry_failed">Reintentar fallidas</string>
+    <string name="dl_clear_history">Limpiar historial</string>
+    <string name="dl_more">Más acciones</string>
+    <string name="dl_keep">Conservar</string>
+    <string name="dl_confirm_cancel_title">¿Cancelar la descarga?</string>
+    <string name="dl_confirm_cancel_text">Se detendrá y se borrarán los archivos parciales. Esto no afecta a capítulos ya descargados.</string>
+    <string name="dl_confirm_delete_title">¿Eliminar del dispositivo?</string>
+    <string name="dl_confirm_delete_text">Se borrarán las páginas de %1$s · Capítulo %2$s. Podrás volver a descargarlo cuando quieras.</string>
+    <string name="dl_confirm_cancel_all_title">¿Cancelar todas las tareas?</string>
+    <string name="dl_confirm_cancel_all_text">Se detendrán las descargas activas, en cola y en pausa, y se borrarán sus archivos parciales. Lo ya descargado no se toca.</string>
+    <string name="dl_confirm_clear_title">¿Limpiar el historial?</string>
+    <string name="dl_confirm_clear_text">Las tareas terminadas dejarán de verse aquí. Los capítulos descargados NO se borran y seguirán disponibles sin conexión. Las fallidas se descartan junto con sus archivos parciales.</string>
+    <string name="dl_empty_title">Aún no hay descargas</string>
+    <string name="dl_empty_text">Abre una obra y descarga capítulos para leerlos sin conexión.</string>
+    <string name="dl_pages_progress">%1$d/%2$d páginas</string>
+    <string name="dl_novel_label">Novela</string>
+    <string name="dl_size_of">%1$s de ~%2$s</string>
+    <string name="dl_eta">Quedan %s</string>
+    <string name="dl_banner_offline">Sin conexión. Las descargas continuarán cuando vuelva internet.</string>
+    <string name="dl_banner_wifi">«Solo Wi-Fi» está activado: esperando una red Wi-Fi.</string>
+    <string name="dl_banner_folder">Elige una carpeta para poder descargar.</string>
+    <string name="dl_summary_used">%1$s usados en el dispositivo</string>
+
+    <string name="dl_gate_none_title">Elige dónde guardar las descargas</string>
+    <string name="dl_gate_none_text">Lyria Reader guardará portadas y páginas en una carpeta de tu dispositivo, dentro de «Lyria Downloads». Puedes cambiarla después en Ajustes.</string>
+    <string name="dl_gate_lost_title">Se perdió el acceso a la carpeta</string>
+    <string name="dl_gate_lost_text">Android ya no permite a Lyria Reader escribir en la carpeta elegida. Selecciónala de nuevo para continuar.</string>
+    <string name="dl_gate_unavailable_title">La carpeta no está disponible</string>
+    <string name="dl_gate_unavailable_text">No se encuentra la carpeta de descargas (¿tarjeta SD desconectada o carpeta borrada?). Elige otra para continuar.</string>
+    <string name="dl_gate_pick">Elegir carpeta</string>
+    <string name="dl_gate_error">No se pudo usar esa carpeta. Elige otra donde se pueda escribir.</string>
+    <string name="dl_notif_perm_title">Avisos de descarga</string>
+    <string name="dl_notif_perm_text">Permite las notificaciones para ver el progreso y pausar o cancelar desde la barra. Si las rechazas, las descargas funcionan igual.</string>
+    <string name="dl_allow">Permitir</string>
+    <string name="dl_not_now">Ahora no</string>
+
+    <string name="dl_download_all">Descargar todo</string>
+    <string name="dl_download_selected">Descargar</string>
+    <string name="dl_downloaded">Descargado</string>
+    <string name="dl_open_center">Ver descargas</string>
+    <plurals name="dl_snack_queued">
+        <item quantity="one">%d capítulo añadido a la cola</item>
+        <item quantity="other">%d capítulos añadidos a la cola</item>
+    </plurals>
+    <string name="dl_snack_nothing_new">Esos capítulos ya están descargados o en la cola.</string>
+    <string name="dl_remove_title">¿Quitar la descarga?</string>
+    <string name="dl_offline_banner">Sin conexión · mostrando lo que tienes descargado</string>
+    <string name="dl_offline_chapters_only">Solo se muestran los capítulos descargados.</string>
+    <string name="lib_tab_downloaded">Descargadas</string>
+    <string name="dl_lib_empty_title">Nada descargado todavía</string>
+    <string name="dl_lib_empty_text">Las obras que descargues aparecerán aquí y se podrán leer sin internet.</string>
+    <plurals name="dl_chapters_count">
+        <item quantity="one">%d capítulo</item>
+        <item quantity="other">%d capítulos</item>
+    </plurals>
+    <string name="dl_last_read">Último: cap. %1$s (%2$d %%)</string>
+    <string name="dl_read_count">%1$d leídos</string>
+    <string name="dl_broken_chapter">Faltan archivos de este capítulo. Descárgalo otra vez desde la ficha de la obra.</string>
+    <string name="dl_offline_needs_net">Esta función necesita conexión a internet.</string>
+    <string name="dl_delete_work">Eliminar obra descargada</string>
+
+    <string name="dl_set_section">Descargas</string>
+    <string name="dl_set_folder">Carpeta de descargas</string>
+    <string name="dl_set_folder_none">Sin elegir</string>
+    <string name="dl_set_change">Cambiar carpeta</string>
+    <string name="dl_change_title">¿Cambiar la carpeta de descargas?</string>
+    <string name="dl_change_text">Las descargas nuevas irán a la carpeta nueva. Lo que ya descargaste NO se copia ni se mueve: se queda en la carpeta anterior y seguirá funcionando mientras no la borres ni la muevas (la app conserva el permiso). Si quieres mover tus archivos, hazlo antes desde el gestor de archivos y vuelve a descargar lo que falte.</string>
+    <string name="dl_set_parallel">Capítulos a la vez</string>
+    <string name="dl_set_parallel_desc">Cuántos capítulos se descargan en paralelo. Menos = más estable y menos batería.</string>
+    <string name="dl_set_wifi">Solo con Wi-Fi</string>
+    <string name="dl_set_wifi_desc">No descarga con datos móviles. Las descargas esperan a tener Wi-Fi.</string>
+    <string name="dl_set_size">Espacio usado por las descargas</string>
+
 </resources>

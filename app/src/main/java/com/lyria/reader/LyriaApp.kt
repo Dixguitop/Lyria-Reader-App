@@ -14,6 +14,7 @@ class LyriaApp : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        container.start()
     }
 
     /** Caché de imágenes acotada: 20 % de la memoria de la app y 250 MB en disco (carpeta de caché, recuperable por el sistema). */

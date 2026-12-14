@@ -21,6 +21,12 @@ class SettingsStore(private val context: Context) {
     val aiConsent: Flow<Boolean> = context.dataStore.data.map { it[AI_CONSENT] ?: false }
     val favoriteGenres: Flow<Set<String>> = context.dataStore.data.map { it[FAVORITE_GENRES] ?: emptySet() }
 
+    /** Capítulos que se descargan a la vez (1–3). */
+    val downloadParallel: Flow<Int> = context.dataStore.data.map { (it[DOWNLOAD_PARALLEL] ?: 2).coerceIn(1, 3) }
+    val downloadWifiOnly: Flow<Boolean> = context.dataStore.data.map { it[DOWNLOAD_WIFI_ONLY] ?: false }
+    suspend fun setDownloadParallel(n: Int) = context.dataStore.edit { it[DOWNLOAD_PARALLEL] = n.coerceIn(1, 3) }
+    suspend fun setDownloadWifiOnly(v: Boolean) = context.dataStore.edit { it[DOWNLOAD_WIFI_ONLY] = v }
+
     suspend fun setLastIntroIndex(index: Int) = context.dataStore.edit { it[LAST_INTRO_INDEX] = index }
     suspend fun setAiConsent(consent: Boolean) = context.dataStore.edit { it[AI_CONSENT] = consent }
     suspend fun setFavoriteGenres(ids: Set<String>) = context.dataStore.edit { it[FAVORITE_GENRES] = ids }
@@ -101,6 +107,8 @@ class SettingsStore(private val context: Context) {
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         val DOWNLOAD_TREE_URI = stringPreferencesKey("download_tree_uri")
         val LAST_INTRO_INDEX = intPreferencesKey("last_intro_index")
+        val DOWNLOAD_PARALLEL = intPreferencesKey("download_parallel")
+        val DOWNLOAD_WIFI_ONLY = booleanPreferencesKey("download_wifi_only")
         val AI_CONSENT = booleanPreferencesKey("ai_consent")
         val FAVORITE_GENRES = stringSetPreferencesKey("favorite_genres")
 

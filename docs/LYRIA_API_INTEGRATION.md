@@ -56,3 +56,8 @@ Paginación real del catálogo; forma exacta de `toManga` y de `capitulos[]` (ca
 - `POST /progreso {mangaId, chapterId}` marca un capítulo como leído (requiere sesión); `GET /progreso/:mangaId` devuelve un array de `chapterId`. Umbral de la web: 95 %.
 - **XP/nivel/títulos:** la web los calcula en el cliente (`useHistory.js`, `utils/gamification.js`) y los guarda con `PATCH /auth/profile`. El servidor no los otorga al marcar un capítulo. Sin replicar esa lógica, leer en Android no suma XP.
 - El historial de lectura de la web es local (clave `history:<correo>`); en Android también es local (Room), no hay endpoint de historial.
+
+
+## Descargas: limitación del proxy de imágenes
+
+`GET /api/manhwa/image?url=` descarga la imagen completa en memoria y **ignora la cabecera `Range`**. Por eso la app no puede reanudar a mitad de una imagen: pausar/reanudar conserva las páginas ya completadas (verificadas en disco) y repite solo las que estaban a medias. No se simula reanudación por bytes. La lista de páginas se pide por **número** de capítulo (`/manhwa/:id/chapter/:chapterNumber`).

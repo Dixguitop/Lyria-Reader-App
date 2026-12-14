@@ -89,6 +89,17 @@ private fun MainScaffold() {
     val session by container.authRepository.state.collectAsStateWithLifecycle()
     val user = (session as? SessionState.LoggedIn)?.user
 
+    val pendingRoute by container.pendingRoute.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingRoute) {
+        pendingRoute?.let { route ->
+            container.requestRoute(null)
+            if (route == Routes.DOWNLOADS) nav.navigate(route) { launchSingleTop = true }
+        }
+    }
+
+    CompositionLocalProvider(
+        com.lyria.reader.ui.common.LocalOpenDownloads provides { nav.navigate(Routes.DOWNLOADS) { launchSingleTop = true } },
+    ) {
     Box(Modifier.fillMaxSize()) {
         Scaffold(
             topBar = {
@@ -149,7 +160,7 @@ private fun MainScaffold() {
                     ProfileScreen(onOpenSettings = { nav.navigate(Routes.SETTINGS) })
                 }
                 composable(Routes.DOWNLOADS) {
-                    NotReadyScreen(stringResource(R.string.nav_downloads), "5")
+                    com.lyria.reader.ui.downloads.DownloadsScreen(onBack = { nav.popBackStack() })
                 }
                 composable(Routes.PERSONALIZATION) {
                     PersonalizationScreen(onBack = { nav.popBackStack() })
@@ -212,5 +223,6 @@ private fun MainScaffold() {
                 }
             },
         )
+    }
     }
 }
