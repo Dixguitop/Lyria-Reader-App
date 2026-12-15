@@ -42,6 +42,16 @@ object NetworkFactory {
             .create(LyriaApi::class.java)
     }
 
+    /** Cliente de Lyria AI: misma sesión; lectura larga porque el chat responde por SSE y la IA puede tardar. */
+    fun createAiClient(session: SessionStore): OkHttpClient = OkHttpClient.Builder()
+        .connectTimeout(30, TimeUnit.SECONDS)
+        .readTimeout(120, TimeUnit.SECONDS)
+        .addInterceptor { chain ->
+            val token = session.token()
+            chain.proceed(if (token != null) chain.request().newBuilder().header("Authorization", "Bearer $token").build() else chain.request())
+        }
+        .build()
+
     /** Cliente para descargar imágenes: sin registro de peticiones y con timeouts de transferencia largos. */
     fun createDownloadClient(): OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(30, TimeUnit.SECONDS)

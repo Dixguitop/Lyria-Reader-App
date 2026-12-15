@@ -4,6 +4,7 @@ import com.lyria.reader.core.common.ApiResult
 import com.lyria.reader.core.common.failureOrNull
 import com.lyria.reader.core.common.safeApiCall
 import com.lyria.reader.core.network.FavoriteBody
+import com.lyria.reader.core.network.ListStatusBody
 import com.lyria.reader.core.network.LyriaApi
 import com.lyria.reader.domain.LibraryItem
 import com.lyria.reader.domain.Work
@@ -54,6 +55,16 @@ class LibraryRepository(
 
     suspend fun setFavorite(work: Work, favorite: Boolean): ApiResult<Unit> {
         val r = safeApiCall { api.setFavorite(FavoriteBody(work.id, work.title, work.coverRaw, favorite)) }
+        return when (r) {
+            is ApiResult.Success -> { refresh(); ApiResult.Success(Unit) }
+            ApiResult.Unauthorized -> { auth.onSessionExpired(); ApiResult.Unauthorized }
+            else -> r.failureOrNull()!!
+        }
+    }
+
+    /** Cambia el estado de lectura (leyendo, pendientes, planeados, completados, pausados, abandonados) o lo quita con null. */
+    suspend fun setStatus(work: Work, status: String?): ApiResult<Unit> {
+        val r = safeApiCall { api.setListStatus(ListStatusBody(work.id, work.title, work.coverRaw, status)) }
         return when (r) {
             is ApiResult.Success -> { refresh(); ApiResult.Success(Unit) }
             ApiResult.Unauthorized -> { auth.onSessionExpired(); ApiResult.Unauthorized }

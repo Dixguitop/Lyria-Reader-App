@@ -36,6 +36,12 @@ class DocStorage(private val context: Context) {
         resolver.openInputStream(Uri.parse(uri))?.use { it.readBytes().toString(Charsets.UTF_8) }
     }.getOrNull()
 
+    /** Escribe (reemplazando) un archivo de texto UTF-8 en [dir]. */
+    fun writeText(dir: DocumentFile, name: String, text: String): Boolean = runCatching {
+        val doc = createFile(dir, "application/json", name) ?: return false
+        openOutput(doc.uri)?.use { it.write(text.toByteArray(Charsets.UTF_8)); it.flush() } != null
+    }.getOrDefault(false)
+
     fun exists(uri: String): Boolean = runCatching { DocumentFile.fromSingleUri(context, Uri.parse(uri))?.exists() == true }
         .getOrDefault(false)
 

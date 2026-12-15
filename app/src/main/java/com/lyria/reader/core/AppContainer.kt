@@ -26,6 +26,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.StateFlow
 
@@ -40,6 +41,14 @@ class AppContainer(context: Context) {
     val api: LyriaApi by lazy { NetworkFactory.createApi(sessionStore) }
 
     val catalogRepository: CatalogRepository by lazy { CatalogRepository(api, offlineWork = { id -> downloadRepository.offlineWork(id) }) }
+    val aiRepository: com.lyria.reader.ai.AiRepository by lazy {
+        com.lyria.reader.ai.AiRepository(
+            com.lyria.reader.ai.AiClient(NetworkFactory.createAiClient(sessionStore), com.lyria.reader.BuildConfig.API_BASE_URL),
+            authRepository, appScope,
+        )
+    }
+    /** Texto de búsqueda pedido por Lyria AI (navigate_to_section/search); lo consume la pantalla Explorar. */
+    val pendingSearchQuery = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
     val authRepository: AuthRepository by lazy { AuthRepository(api, sessionStore) }
     val libraryRepository: LibraryRepository by lazy { LibraryRepository(api, authRepository, appScope) }
 
@@ -72,6 +81,12 @@ class AppContainer(context: Context) {
     /** Tareas de arranque del proceso: reanudar descargas pendientes y sincronizar lo leído sin conexión. */
     fun start() {
         appScope.launch { runCatching { downloadRepository.resumeOnLaunch() } }
+        // Cada vez que se elige una carpeta (onboarding, ajustes o tras reinstalar) se recupera lo que ya contenga.
+        appScope.launch {
+            settingsStore.downloadTreeUri.distinctUntilChanged().collect { uri ->
+                if (uri != null) runCatching { downloadRepository.recover() }
+            }
+        }
         appScope.launch {
             combine(networkMonitor.state, authRepository.state) { net, session -> net.online && session is com.lyria.reader.data.SessionState.LoggedIn }
                 .collect { ready -> if (ready) runCatching { progressRepository.syncPending() } }

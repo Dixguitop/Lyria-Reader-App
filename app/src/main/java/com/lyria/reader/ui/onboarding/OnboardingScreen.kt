@@ -458,7 +458,12 @@ private fun LyriaCard(
             .border(if (selected || error) 2.dp else 1.dp, borderColor, shape)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(16.dp),
-    ) { content() }
+    ) {
+        // Sin esto el texto toma el color de contenido por defecto (negro) y no se lee sobre superficies oscuras.
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.material3.LocalContentColor provides scheme.onSurface,
+        ) { content() }
+    }
 }
 
 @Composable
@@ -475,7 +480,7 @@ private fun FeatureCard(icon: ImageVector, title: Int, text: Int) {
                 contentAlignment = Alignment.Center,
             ) { Icon(icon, contentDescription = null, tint = primary) }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(title), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                 Text(stringResource(text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -486,7 +491,7 @@ private fun FeatureCard(icon: ImageVector, title: Int, text: Int) {
 private fun CheckRow(text: Int) {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-        Text(stringResource(text), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        Text(stringResource(text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
     }
 }
 
@@ -506,7 +511,7 @@ private fun ChoiceCard(title: Int, hint: Int, selected: Boolean, onClick: () -> 
                 if (selected) Icon(Icons.Filled.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(16.dp))
             }
             Column(Modifier.weight(1f)) {
-                Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(title), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                 Text(stringResource(hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -517,7 +522,7 @@ private fun ChoiceCard(title: Int, hint: Int, selected: Boolean, onClick: () -> 
 private fun SummaryRow(label: Int, value: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(label), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-        Text(value, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), textAlign = TextAlign.End)
+        Text(value, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.End)
     }
 }
 

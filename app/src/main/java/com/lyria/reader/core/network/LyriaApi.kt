@@ -27,6 +27,7 @@ interface LyriaApi {
     @GET("manhwa/{id}") suspend fun work(@Path("id") id: String): MangaDto
 
     @GET("listas/biblioteca") suspend fun library(): Map<String, List<LibraryItemDto>>
+    @POST("listas/estado") suspend fun setListStatus(@Body body: ListStatusBody)
     @POST("listas/favorito") suspend fun setFavorite(@Body body: FavoriteBody): FavoriteResponse
 
     @GET("manhwa/{id}/chapter/{chapter}")

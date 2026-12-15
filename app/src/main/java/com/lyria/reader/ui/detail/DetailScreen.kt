@@ -81,6 +81,10 @@ import com.lyria.reader.ui.downloads.rememberFolderGate
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import com.lyria.reader.domain.Work
+import androidx.compose.animation.animateContentSize
+import com.lyria.reader.ui.common.FxCard
+import com.lyria.reader.ui.common.SectionLabel
+import com.lyria.reader.ui.common.appear
 import com.lyria.reader.ui.common.ErrorState
 import com.lyria.reader.ui.common.LoadingBox
 import com.lyria.reader.ui.common.LocalContainer
@@ -220,63 +224,78 @@ private fun WorkContent(
             }
         }
         item {
-            Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                AsyncImage(
-                    model = work.cover,
-                    contentDescription = work.title,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.width(120.dp).aspectRatio(2f / 3f).clip(RoundedCornerShape(12.dp)),
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.weight(1f)) {
-                    Text(work.title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
-                    Text(stringResource(R.string.detail_author, work.author), style = MaterialTheme.typography.bodySmall)
-                    if (work.artist != work.author) Text(stringResource(R.string.detail_artist, work.artist), style = MaterialTheme.typography.bodySmall)
-                    Text(
-                        listOfNotNull(stringResource(statusLabel(work.status)), work.year?.toString()).joinToString(" · "),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+            FxCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp).appear(0), corner = 22.dp) {
+                Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    AsyncImage(
+                        model = work.cover,
+                        contentDescription = work.title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.width(112.dp).aspectRatio(2f / 3f).clip(RoundedCornerShape(14.dp)),
                     )
-                    if (work.tags.isNotEmpty()) {
-                        Text(
-                            work.tags.joinToString(" · "), style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis,
-                        )
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
+                        Text(work.title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 4, overflow = TextOverflow.Ellipsis)
+                        if (work.author.isNotBlank()) Text(stringResource(R.string.detail_author, work.author), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (work.artist.isNotBlank() && work.artist != work.author) Text(stringResource(R.string.detail_artist, work.artist), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            InfoPill(stringResource(statusLabel(work.status)), strong = true)
+                            work.year?.let { InfoPill(it.toString()) }
+                        }
+                        InfoPill(stringResource(R.string.detail_chapters, chapters.size))
                     }
                 }
             }
         }
+        if (work.tags.isNotEmpty()) item {
+            androidx.compose.foundation.lazy.LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) { items(work.tags) { t -> InfoPill(t) } }
+        }
         item {
-            if (resume != null) {
-                Button(onClick = { onOpenChapter(resume.first) }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).height(52.dp), shape = RoundedCornerShape(16.dp)) {
-                    Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
-                    Text(stringResource(R.string.detail_continue, resume.second))
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (resume != null) {
+                    Button(onClick = { onOpenChapter(resume.first) }, modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(16.dp)) {
+                        Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
+                        Text(stringResource(R.string.detail_continue, resume.second))
+                    }
                 }
-            }
-            if (!work.offline && chapters.isNotEmpty()) {
-                OutlinedButton(
-                    onClick = { onDownload(chapters) },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).height(48.dp),
-                    shape = RoundedCornerShape(16.dp),
-                ) {
-                    Icon(DlIcons.Download, contentDescription = null)
-                    Text(stringResource(R.string.dl_download_all), modifier = Modifier.padding(start = 8.dp))
+                // Acciones secundarias, compactas y lado a lado.
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (!work.offline && chapters.isNotEmpty()) {
+                        CompactAction(DlIcons.Download, stringResource(R.string.dl_download_all), Modifier.weight(1f)) { onDownload(chapters) }
+                    }
+                    CompactAction(
+                        if (favorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                        stringResource(if (favorite) R.string.fav_remove else R.string.fav_add),
+                        Modifier.weight(1f), highlighted = favorite, onClick = onToggleFavorite,
+                    )
                 }
-            }
-            OutlinedButton(onClick = onToggleFavorite, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(48.dp), shape = RoundedCornerShape(16.dp)) {
-                Icon(if (favorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, contentDescription = null)
-                Text(stringResource(if (favorite) R.string.fav_remove else R.string.fav_add), modifier = Modifier.padding(start = 8.dp))
             }
         }
         item {
-            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(stringResource(R.string.detail_synopsis), style = MaterialTheme.typography.titleMedium)
-                Text(
-                    work.synopsis.ifBlank { stringResource(R.string.detail_no_synopsis) },
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = if (expanded) Int.MAX_VALUE else 5,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.clickable { expanded = !expanded },
-                )
+            val synopsis = work.synopsis.ifBlank { stringResource(R.string.detail_no_synopsis) }
+            val long = synopsis.length > 220
+            FxCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), corner = 20.dp) {
+                Column(
+                    Modifier.padding(16.dp).animateContentSize(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    SectionLabel(stringResource(R.string.detail_synopsis))
+                    Text(
+                        synopsis,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = if (expanded || !long) Int.MAX_VALUE else 5,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (long) {
+                        Text(
+                            stringResource(if (expanded) R.string.detail_less else R.string.detail_more),
+                            style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { expanded = !expanded }.padding(vertical = 4.dp),
+                        )
+                    }
+                }
             }
         }
         item {
@@ -369,6 +388,34 @@ private fun WorkContent(
 }
 
 @Composable
+private fun InfoPill(text: String, strong: Boolean = false) {
+    val scheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(50)
+    Text(
+        text, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        color = if (strong) scheme.onPrimary else scheme.onSurfaceVariant,
+        modifier = Modifier.clip(shape)
+            .background(if (strong) scheme.primary else scheme.surfaceVariant.copy(alpha = 0.6f))
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+    )
+}
+
+/** Botón secundario minimalista: contorno fino, icono pequeño y texto corto. */
+@Composable
+private fun CompactAction(icon: ImageVector, label: String, modifier: Modifier = Modifier, highlighted: Boolean = false, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val tint = if (highlighted) scheme.primary else scheme.onSurface
+    OutlinedButton(
+        onClick = onClick, modifier = modifier.height(40.dp), shape = RoundedCornerShape(12.dp),
+        contentPadding = PaddingValues(horizontal = 10.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, if (highlighted) scheme.primary else scheme.outline.copy(alpha = 0.5f)),
+    ) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp), tint = tint)
+        Text(label, modifier = Modifier.padding(start = 6.dp), style = MaterialTheme.typography.labelLarge, color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
 private fun ChapterDownloadControl(
     item: DownloadItem?, canDownload: Boolean,
     onDownload: () -> Unit, onPause: () -> Unit, onResume: () -> Unit, onCancel: () -> Unit, onRemove: () -> Unit,
@@ -378,7 +425,7 @@ private fun ChapterDownloadControl(
             Icon(DlIcons.Download, contentDescription = stringResource(R.string.dl_download_selected), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         DownloadState.COMPLETED -> IconButton(onClick = onRemove) {
-            Icon(Icons.Filled.CheckCircle, contentDescription = stringResource(R.string.dl_downloaded), tint = Color(0xFF4CAF50))
+            Icon(Icons.Filled.CheckCircle, contentDescription = stringResource(R.string.dl_downloaded), tint = MaterialTheme.colorScheme.primary)
         }
         DownloadState.DOWNLOADING -> IconButton(onClick = onPause) {
             Box(contentAlignment = Alignment.Center) {

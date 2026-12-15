@@ -19,6 +19,11 @@ class SettingsStore(private val context: Context) {
     val downloadTreeUri: Flow<String?> = context.dataStore.data.map { it[DOWNLOAD_TREE_URI] }
     val lastIntroIndex: Flow<Int?> = context.dataStore.data.map { it[LAST_INTRO_INDEX] }
     val aiConsent: Flow<Boolean> = context.dataStore.data.map { it[AI_CONSENT] ?: false }
+    /** Posición del botón flotante de Lyria AI como fracción (0..1) del área disponible; null = posición por defecto. */
+    val aiFabX: Flow<Float?> = context.dataStore.data.map { it[AI_FAB_X] }
+    val aiFabY: Flow<Float?> = context.dataStore.data.map { it[AI_FAB_Y] }
+    suspend fun setAiFab(x: Float, y: Float) = context.dataStore.edit { it[AI_FAB_X] = x.coerceIn(0f, 1f); it[AI_FAB_Y] = y.coerceIn(0f, 1f) }
+    suspend fun resetAiFab() = context.dataStore.edit { it.remove(AI_FAB_X); it.remove(AI_FAB_Y) }
     val favoriteGenres: Flow<Set<String>> = context.dataStore.data.map { it[FAVORITE_GENRES] ?: emptySet() }
 
     /** Capítulos que se descargan a la vez (1–3). */
@@ -109,6 +114,8 @@ class SettingsStore(private val context: Context) {
         val LAST_INTRO_INDEX = intPreferencesKey("last_intro_index")
         val DOWNLOAD_PARALLEL = intPreferencesKey("download_parallel")
         val DOWNLOAD_WIFI_ONLY = booleanPreferencesKey("download_wifi_only")
+        val AI_FAB_X = floatPreferencesKey("ai_fab_x")
+        val AI_FAB_Y = floatPreferencesKey("ai_fab_y")
         val AI_CONSENT = booleanPreferencesKey("ai_consent")
         val FAVORITE_GENRES = stringSetPreferencesKey("favorite_genres")
 

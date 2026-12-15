@@ -11,6 +11,9 @@ import com.lyria.reader.core.network.NetworkFactory
 import com.lyria.reader.domain.Chapter
 import com.lyria.reader.domain.ChapterOrdering
 import com.lyria.reader.domain.Work
+import com.lyria.reader.core.database.DownloadPageEntity
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
@@ -221,6 +224,67 @@ class DownloadRepository(
     suspend fun clearHistory() {
         dao.hideCompleted()
         for (r in dao.failed()) engine.discard(r.mangaId, r.chapterId)
+    }
+
+    // ───────────────────────── Recuperar desde la carpeta ─────────────────────────
+
+    /**
+     * Reconstruye la biblioteca sin conexión leyendo lo que ya hay en la carpeta (obra.json / capitulo.json).
+     * Sirve tras reinstalar la app o perder la base de datos. No descarga ni borra nada; solo añade lo que falta.
+     * Devuelve cuántos capítulos se recuperaron.
+     */
+    suspend fun recover(): Int = withContext(Dispatchers.IO) {
+        val status = folder.status() as? FolderStatus.Ready ?: return@withContext 0
+        val root = storage.downloadsRoot(status.treeUri) ?: return@withContext 0
+        val now = System.currentTimeMillis()
+        var recovered = 0
+        for (workDir in root.listFiles()) {
+            if (!workDir.isDirectory) continue
+            val children = workDir.listFiles()
+            val wm = children.firstOrNull { it.name == ManifestNames.WORK }?.let { storage.readText(it.uri.toString()) }
+                ?.let { runCatching { NetworkFactory.json.decodeFromString(WorkManifest.serializer(), it) }.getOrNull() } ?: continue
+            val cover = children.firstOrNull { it.name?.startsWith("portada") == true }?.uri?.toString()
+            var any = false
+            for (chapDir in children) {
+                if (!chapDir.isDirectory) continue
+                val files = chapDir.listFiles()
+                val cm = files.firstOrNull { it.name == ManifestNames.CHAPTER }?.let { storage.readText(it.uri.toString()) }
+                    ?.let { runCatching { NetworkFactory.json.decodeFromString(ChapterManifest.serializer(), it) }.getOrNull() } ?: continue
+                if (cm.mangaId != wm.mangaId) continue
+                if (dao.chapter(cm.mangaId, cm.chapterId)?.state == DownloadState.COMPLETED.name) { any = true; continue }
+                val byName = files.associateBy { it.name }
+                val intact = cm.pages.isNotEmpty() && cm.pages.all { n -> byName[n]?.let { it.isFile && it.length() > 0 } == true }
+                if (!intact) continue
+                any = true
+                dao.deletePagesOf(cm.mangaId, cm.chapterId)
+                cm.pages.forEachIndexed { i, n ->
+                    dao.upsertPage(DownloadPageEntity(cm.mangaId, cm.chapterId, i, n, byName.getValue(n).uri.toString(), cm.bytes.getOrNull(i) ?: byName.getValue(n).length()))
+                }
+                dao.upsertChapter(
+                    DownloadChapterEntity(
+                        mangaId = cm.mangaId, chapterId = cm.chapterId, chapterNumber = cm.number, chapterTitle = cm.title,
+                        lang = cm.lang, groupName = cm.group, publishAt = cm.publishAt, workTitle = wm.title, coverRaw = wm.coverRaw,
+                        state = DownloadState.COMPLETED.name, isNovel = cm.isNovel, totalPages = cm.pages.size, donePages = cm.pages.size,
+                        bytes = cm.pages.indices.sumOf { cm.bytes.getOrNull(it) ?: 0L }, rootUri = status.treeUri,
+                        workDirName = workDir.name.orEmpty(), chapterDirName = chapDir.name.orEmpty(),
+                        workDirUri = workDir.uri.toString(), dirUri = chapDir.uri.toString(), error = null,
+                        // Recuperadas: no llenan el Centro de descargas; se ven en la biblioteca sin conexión.
+                        visible = false, sortKey = now, createdAt = now, updatedAt = now,
+                    ),
+                )
+                recovered++
+            }
+            if (any) {
+                dao.upsertWork(
+                    DownloadedWorkEntity(
+                        mangaId = wm.mangaId, title = wm.title, coverRaw = wm.coverRaw, coverUri = cover, synopsis = wm.synopsis,
+                        status = wm.status, author = wm.author, artist = wm.artist, tags = wm.tags.joinToString("\n"),
+                        origin = wm.origin, year = wm.year, demographic = wm.demographic, lastChapter = wm.lastChapter, updatedAt = now,
+                    ),
+                )
+            }
+        }
+        recovered
     }
 
     // ───────────────────────── Reanudación al abrir la app ─────────────────────────

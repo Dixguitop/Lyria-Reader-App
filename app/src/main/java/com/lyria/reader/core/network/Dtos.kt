@@ -85,6 +85,9 @@ data class LibraryItemDto(val id: String, val title: String = "", val cover: Str
 @Serializable
 data class FavoriteBody(val mangaId: String, val titulo: String, val cover: String? = null, val favorito: Boolean)
 
+/** estado = null quita la obra de las listas de estado (servidor: listas.js POST /estado). */
+@Serializable data class ListStatusBody(val mangaId: String, val titulo: String, val cover: String?, val estado: String?)
+
 @Serializable data class FavoriteResponse(val ok: Boolean = false, val favorito: Boolean = false)
 
 // ── Lector (manhwa.js: /:id/chapter/:chapter; progreso.js) ──

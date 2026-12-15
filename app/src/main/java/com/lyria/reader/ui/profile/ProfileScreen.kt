@@ -27,6 +27,27 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.Brush
+import com.lyria.reader.ui.common.FxCard
+import com.lyria.reader.ui.common.GlowIcon
+import com.lyria.reader.ui.common.SectionLabel
+import com.lyria.reader.ui.common.appear
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
@@ -159,14 +180,26 @@ private fun LoggedInProfile(user: UserDto, onOpenSettings: () -> Unit, onLogout:
                     if (syncing) {
                         Text("Sincronizando logros…", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    when (tabs[tab]) {
-                        ProfileTab.Resumen -> ResumenTab(u, data, onGoTitulos = { tab = 1 })
-                        ProfileTab.Titulos -> TitulosTab(u, data.titulos, onEquip = vm::setActiveTitle)
-                        ProfileTab.Logros -> LogrosTab(data)
-                        ProfileTab.Actividad -> ActividadTab(data)
-                        ProfileTab.Estadisticas -> StatsTab(data)
-                        ProfileTab.Preferencias -> PrefsTab(onLogout)
-                        ProfileTab.Editar -> EditTab(u, onOpenSettings, onLogout)
+                    AnimatedContent(
+                        targetState = tab,
+                        transitionSpec = {
+                            val dir = if (targetState > initialState) 1 else -1
+                            (fadeIn(tween(260)) + slideInHorizontally(tween(260)) { it / 6 * dir }) togetherWith
+                                (fadeOut(tween(160)) + slideOutHorizontally(tween(200)) { -it / 8 * dir })
+                        },
+                        label = "profileTab",
+                    ) { idx ->
+                        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            when (tabs[idx]) {
+                                ProfileTab.Resumen -> ResumenTab(u, data, onGoTitulos = { tab = 1 }, onEdit = { tab = tabs.indexOf(ProfileTab.Editar) })
+                                ProfileTab.Titulos -> TitulosTab(u, data.titulos, onEquip = vm::setActiveTitle)
+                                ProfileTab.Logros -> LogrosTab(data)
+                                ProfileTab.Actividad -> ActividadTab(data)
+                                ProfileTab.Estadisticas -> StatsTab(data)
+                                ProfileTab.Preferencias -> PrefsTab(onLogout)
+                                ProfileTab.Editar -> EditTab(u, onOpenSettings, onLogout)
+                            }
+                        }
                     }
                 }
             }
@@ -181,11 +214,11 @@ private fun AvatarBlock(user: UserDto, size: Int = 96) {
             model = AssetUrls.resolve(user.avatar),
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            modifier = Modifier.size(size.dp).clip(CircleShape),
+            modifier = Modifier.size(size.dp).clip(CircleShape).border(2.dp, MaterialTheme.colorScheme.primary, CircleShape),
         )
     } else {
         Box(
-            Modifier.size(size.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant),
+            Modifier.size(size.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant).border(2.dp, MaterialTheme.colorScheme.primary, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Text(
@@ -198,65 +231,99 @@ private fun AvatarBlock(user: UserDto, size: Int = 96) {
 }
 
 @Composable
-private fun ResumenTab(user: UserDto, data: ProfileResumenDto, onGoTitulos: () -> Unit) {
+private fun ResumenTab(user: UserDto, data: ProfileResumenDto, onGoTitulos: () -> Unit, onEdit: () -> Unit) {
     val xp = user.xp
     val progress = Gamification.xpProgress(xp)
     val level = maxOf(user.level, progress.level)
     val rank = Gamification.rankForLevel(level)
     val stats = data.stats
+    val scheme = MaterialTheme.colorScheme
+    val animatedPct by animateFloatAsState(progress.pct.coerceIn(0f, 1f), tween(900), label = "xp")
 
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-        AvatarBlock(user, 96)
-        Spacer(Modifier.height(8.dp))
-        Text(user.username ?: stringResource(R.string.profile_no_username), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
-        Text(user.correo, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (!user.activeTitle.isNullOrBlank()) {
-            Text(user.activeTitle, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 4.dp))
-        } else {
-            TextButton(onClick = onGoTitulos) { Text("Equipa un título") }
+    // Tarjeta principal: gradiente del tema + botón de editar arriba a la derecha.
+    FxCard(Modifier.fillMaxWidth().appear(0)) {
+        Box(Modifier.fillMaxWidth()) {
+            Box(
+                Modifier.matchParentSize().background(
+                    Brush.verticalGradient(listOf(scheme.primary.copy(alpha = 0.22f), androidx.compose.ui.graphics.Color.Transparent)),
+                ),
+            )
+            FilledTonalIconButton(
+                onClick = onEdit,
+                modifier = Modifier.align(Alignment.TopEnd).padding(10.dp).size(36.dp),
+            ) { Icon(Icons.Filled.Edit, contentDescription = "Editar perfil", modifier = Modifier.size(18.dp)) }
+
+            Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                AvatarBlock(user, 92)
+                Spacer(Modifier.height(10.dp))
+                Text(user.username ?: stringResource(R.string.profile_no_username), style = MaterialTheme.typography.headlineSmall, color = scheme.onSurface, fontWeight = FontWeight.Bold)
+                Text(user.correo, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Pill("${rank.label} · Nv. $level", filled = true)
+                    if (!user.activeTitle.isNullOrBlank()) Pill(user.activeTitle) else Pill("Equipa un título", onClick = onGoTitulos)
+                }
+                if (user.bio.isNotBlank()) {
+                    Text(user.bio, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurface, modifier = Modifier.padding(top = 12.dp))
+                }
+                Spacer(Modifier.height(14.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Experiencia", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
+                    Text("${progress.into} / ${progress.need} XP", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
+                }
+                LinearProgressIndicator(
+                    progress = { animatedPct },
+                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp).height(8.dp).clip(RoundedCornerShape(4.dp)),
+                    color = scheme.primary,
+                    trackColor = scheme.surfaceVariant,
+                )
+            }
         }
-        if (user.bio.isNotBlank()) {
-            Text(user.bio, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp))
-        }
-        Spacer(Modifier.height(8.dp))
-        Text("${rank.label} · Nivel $level", style = MaterialTheme.typography.titleSmall)
-        Text("${progress.into} / ${progress.need} XP", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        LinearProgressIndicator(
-            progress = { progress.pct.coerceIn(0f, 1f) },
-            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).height(6.dp).clip(RoundedCornerShape(3.dp)),
-            color = MaterialTheme.colorScheme.primary,
-        )
     }
 
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        StatCard(Modifier.weight(1f), stats.capitulos.toString(), "Capítulos")
-        StatCard(Modifier.weight(1f), stats.completadas.toString(), "Completadas")
-    }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        StatCard(Modifier.weight(1f), stats.favoritos.toString(), "Favoritos")
-        StatCard(Modifier.weight(1f), "$xp XP", "Experiencia")
-    }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        StatCard(Modifier.weight(1f), "${stats.rachaActual} d", "Racha actual")
-        StatCard(Modifier.weight(1f), "${stats.rachaMejor} d", "Mejor racha")
-    }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        StatCard(Modifier.weight(1f), stats.diasActivos.toString(), "Días activos")
-        StatCard(Modifier.weight(1f), stats.ultimos7.toString(), "Últimos 7 días")
+    SectionLabel("Tu actividad")
+    val tiles = listOf(
+        stats.capitulos.toString() to "Capítulos",
+        stats.completadas.toString() to "Completadas",
+        stats.favoritos.toString() to "Favoritos",
+        "$xp XP" to "Experiencia",
+        "${stats.rachaActual} d" to "Racha actual",
+        "${stats.rachaMejor} d" to "Mejor racha",
+        stats.diasActivos.toString() to "Días activos",
+        stats.ultimos7.toString() to "Últimos 7 días",
+    )
+    tiles.chunked(2).forEachIndexed { row, pair ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            pair.forEachIndexed { col, (v, l) -> StatCard(Modifier.weight(1f).appear(60 + (row * 2 + col) * 40), v, l) }
+        }
     }
 }
 
 @Composable
+private fun Pill(text: String, filled: Boolean = false, onClick: (() -> Unit)? = null) {
+    val scheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(50)
+    Text(
+        text,
+        style = MaterialTheme.typography.labelMedium,
+        color = if (filled) scheme.onPrimary else scheme.primary,
+        maxLines = 1, overflow = TextOverflow.Ellipsis,
+        modifier = Modifier
+            .clip(shape)
+            .background(if (filled) scheme.primary else scheme.primary.copy(alpha = 0.12f))
+            .border(1.dp, scheme.primary.copy(alpha = 0.5f), shape)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = 12.dp, vertical = 5.dp),
+    )
+}
+
+@Composable
 private fun StatCard(modifier: Modifier, value: String, label: String) {
-    Column(
-        modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surface)
-            .padding(12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    FxCard(modifier, corner = 16.dp) {
+        Column(Modifier.fillMaxWidth().padding(vertical = 14.dp, horizontal = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 
@@ -276,20 +343,18 @@ private fun TitulosTab(user: UserDto, titles: List<ProfileTitleDto>, onEquip: (S
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             unlocked.forEach { t ->
                 val active = user.activeTitle == t.nombre
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.2f) else MaterialTheme.colorScheme.surface)
-                        .clickable { onEquip(if (active) null else t.nombre) }
-                        .padding(12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                FxCard(Modifier.fillMaxWidth(), onClick = { onEquip(if (active) null else t.nombre) }, corner = 16.dp) {
+                  Row(
+                    Modifier.fillMaxWidth().padding(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                ) {
+                  ) {
+                    GlowIcon(if (active) Icons.Filled.Check else Icons.Filled.Star, size = 36.dp)
                     Column(Modifier.weight(1f)) {
                         Text(t.nombre + if (active) " ✓" else "", fontWeight = FontWeight.SemiBold, color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
                         Text(t.descripcion, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
+                  }
                 }
             }
         }
@@ -342,14 +407,8 @@ private fun LogrosTab(data: ProfileResumenDto) {
 
 @Composable
 private fun LogroRow(l: ProfileLogroDto) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .padding(vertical = 6.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surface)
-            .padding(12.dp),
-    ) {
+    FxCard(Modifier.fillMaxWidth(), corner = 16.dp) {
+      Column(Modifier.fillMaxWidth().padding(12.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(
                 l.nombre + if (l.desbloqueado) " ✓" else "",
@@ -368,6 +427,7 @@ private fun LogroRow(l: ProfileLogroDto) {
             )
             Text("${l.progreso} / ${l.objetivo}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+      }
     }
 }
 
@@ -380,13 +440,9 @@ private fun ActividadTab(data: ProfileResumenDto) {
         return
     }
     items.forEach { it ->
+      FxCard(Modifier.fillMaxWidth(), corner = 16.dp) {
         Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(vertical = 6.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(MaterialTheme.colorScheme.surface)
-                .padding(10.dp),
+            Modifier.fillMaxWidth().padding(10.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -402,6 +458,7 @@ private fun ActividadTab(data: ProfileResumenDto) {
                 Text("$cap · ${it.leidoEn?.take(10) ?: ""}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+      }
     }
 }
 
@@ -426,10 +483,14 @@ private fun StatsTab(data: ProfileResumenDto) {
         "Comentarios" to s.comentarios.toString(),
         "Primera lectura" to (s.primeraLectura?.take(10) ?: "—"),
     )
-    rows.forEach { (label, value) ->
-        Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(value, fontWeight = FontWeight.SemiBold)
+    FxCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+            rows.forEach { (label, value) ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(value, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                }
+            }
         }
     }
 }

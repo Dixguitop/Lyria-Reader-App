@@ -30,10 +30,13 @@ object Routes {
     const val READER = "reader/{mangaId}/{chapterId}"
     const val SETTINGS = "settings"
     const val DOWNLOADS = "downloads"
+    const val DOWNLOADS_WORK = "downloads/{id}"
     const val PERSONALIZATION = "personalization"
     const val LYRIA_AI = "lyria_ai"
+    const val LYRIA_CHAT = "lyria_chat"
     const val INFO = "info"
 
+    fun downloadsWork(id: String) = "downloads/" + android.net.Uri.encode(id)
     fun work(id: String) = "work/" + android.net.Uri.encode(id)
     fun reader(mangaId: String, chapterId: String) =
         "reader/" + android.net.Uri.encode(mangaId) + "/" + android.net.Uri.encode(chapterId)

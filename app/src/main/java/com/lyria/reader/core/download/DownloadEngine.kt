@@ -271,6 +271,7 @@ class DownloadEngine(
         val total = if (novel) 1 else urls.size
         dao.setLayout(mangaId, chapterId, total, novel, workDir.uri.toString(), chapDir.uri.toString(), now())
         downloadCover(row, workDir)
+        writeWorkManifest(mangaId, workDir)
 
         // 3) Reconciliar lo que ya hay en disco (reanudaciones, procesos muertos).
         val children = storage.listChildren(chapDir.uri.toString())
@@ -280,7 +281,7 @@ class DownloadEngine(
             if (p.idx < total && file != null && file.length() > 0) keep[p.idx] = p else dao.deletePage(mangaId, chapterId, p.idx)
         }
         val keepNames = keep.values.map { it.name }.toSet()
-        children.forEach { (name, file) -> if (name !in keepNames) runCatching { file.delete() } }
+        children.forEach { (name, file) -> if (name !in keepNames && name != ManifestNames.CHAPTER) runCatching { file.delete() } }
 
         val tracker = Tracker(key, total).also {
             it.done.set(keep.size)
@@ -306,8 +307,29 @@ class DownloadEngine(
         if (saved != total) throw DownloadFailure(str(R.string.dl_err_incomplete), true)
         val current = dao.chapter(mangaId, chapterId) ?: return false
         if (current.state != DownloadState.DOWNLOADING.name) return false
+        writeChapterManifest(current, chapDir)
         dao.setState(mangaId, chapterId, DownloadState.COMPLETED.name, null, now())
         return true
+    }
+
+    /** Metadatos junto a los archivos para poder recuperar la biblioteca si se pierde la base de datos (best-effort). */
+    private suspend fun writeWorkManifest(mangaId: String, workDir: DocumentFile) = withContext(Dispatchers.IO) {
+        val w = dao.work(mangaId) ?: return@withContext
+        val m = WorkManifest(
+            mangaId = w.mangaId, title = w.title, coverRaw = w.coverRaw, synopsis = w.synopsis, status = w.status,
+            author = w.author, artist = w.artist, tags = w.tags.split('\n').filter { it.isNotBlank() },
+            origin = w.origin, year = w.year, demographic = w.demographic, lastChapter = w.lastChapter,
+        )
+        storage.writeText(workDir, ManifestNames.WORK, NetworkFactory.json.encodeToString(WorkManifest.serializer(), m))
+    }
+
+    private suspend fun writeChapterManifest(c: DownloadChapterEntity, chapDir: DocumentFile) = withContext(Dispatchers.IO) {
+        val pages = dao.pagesOf(c.mangaId, c.chapterId).sortedBy { it.idx }
+        val m = ChapterManifest(
+            mangaId = c.mangaId, chapterId = c.chapterId, number = c.chapterNumber, title = c.chapterTitle, lang = c.lang,
+            group = c.groupName, publishAt = c.publishAt, isNovel = c.isNovel, pages = pages.map { it.name }, bytes = pages.map { it.bytes },
+        )
+        storage.writeText(chapDir, ManifestNames.CHAPTER, NetworkFactory.json.encodeToString(ChapterManifest.serializer(), m))
     }
 
     private suspend fun saveNovel(m: String, c: String, dir: DocumentFile, paragraphs: List<String>, t: Tracker) =
@@ -477,7 +499,7 @@ class DownloadEngine(
     suspend fun cleanupWork(mangaId: String, workDirUri: String?) {
         if (workDirUri != null) {
             val names = storage.listChildren(workDirUri).keys
-            if (names.all { it.startsWith("portada") }) storage.delete(workDirUri)
+            if (names.all { it.startsWith("portada") || it == ManifestNames.WORK }) storage.delete(workDirUri)
         }
         dao.deleteWork(mangaId)
     }

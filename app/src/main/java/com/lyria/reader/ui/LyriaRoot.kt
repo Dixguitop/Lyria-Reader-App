@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -146,6 +147,32 @@ private fun MainScaffold() {
         ) { padding ->
             val openWork: (String) -> Unit = { id -> nav.navigate(Routes.work(id)) }
             val openChapter: (String, String) -> Unit = { m, c -> nav.navigate(Routes.reader(m, c)) }
+            // Lyria AI: navegación que el asistente puede pedir (ya validada por el servidor).
+            val aiNav = remember(nav) {
+                object : com.lyria.reader.ai.AiNav {
+                    override fun openWork(id: String) { nav.navigate(Routes.work(id)) }
+                    override fun openChapter(mangaId: String, chapterId: String) { nav.navigate(Routes.reader(mangaId, chapterId)) }
+                    override fun section(section: String): Boolean {
+                        val top = when (section) {
+                            "home" -> TopLevel.Home; "search" -> TopLevel.Search; "library" -> TopLevel.Library; "profile" -> TopLevel.Profile
+                            else -> null
+                        }
+                        when {
+                            top != null -> nav.navigate(top.route) { popUpTo(nav.graph.findStartDestination().id) { saveState = true }; launchSingleTop = true; restoreState = true }
+                            section == "settings" -> nav.navigate(Routes.LYRIA_AI) { launchSingleTop = true }
+                            section == "back" -> nav.popBackStack()
+                            else -> return false
+                        }
+                        return true
+                    }
+                }
+            }
+            val aiPage = when {
+                current == TopLevel.Home.route -> "home"; current == TopLevel.Search.route -> "search"
+                current == TopLevel.Library.route -> "library"; current == TopLevel.Profile.route -> "profile"
+                current?.startsWith("work/") == true -> "work"; current?.startsWith("reader/") == true -> "reader"
+                else -> null
+            }
             NavHost(
                 nav, startDestination = TopLevel.Home.route, modifier = Modifier.padding(padding),
                 enterTransition = { fadeIn(tween(260)) + slideInHorizontally(tween(260)) { it / 10 } },
@@ -160,13 +187,34 @@ private fun MainScaffold() {
                     ProfileScreen(onOpenSettings = { nav.navigate(Routes.SETTINGS) })
                 }
                 composable(Routes.DOWNLOADS) {
-                    com.lyria.reader.ui.downloads.DownloadsScreen(onBack = { nav.popBackStack() })
+                    com.lyria.reader.ui.downloads.DownloadsScreen(
+                        onBack = { nav.popBackStack() },
+                        onOpenWork = { id -> nav.navigate(Routes.downloadsWork(id)) },
+                    )
+                }
+                composable(Routes.DOWNLOADS_WORK, arguments = listOf(navArgument("id") { type = NavType.StringType })) { entry ->
+                    com.lyria.reader.ui.downloads.WorkDownloadsScreen(
+                        mangaId = entry.arguments?.getString("id").orEmpty(),
+                        onBack = { nav.popBackStack() },
+                        onOpenWork = openWork,
+                        onOpenChapter = openChapter,
+                    )
                 }
                 composable(Routes.PERSONALIZATION) {
                     PersonalizationScreen(onBack = { nav.popBackStack() })
                 }
                 composable(Routes.LYRIA_AI) {
-                    SettingsScreen(onBack = { nav.popBackStack() }, section = "lyria_ai")
+                    com.lyria.reader.ai.AiSettingsScreen(
+                        onBack = { nav.popBackStack() },
+                        onOpenChat = { nav.navigate(Routes.LYRIA_CHAT) { launchSingleTop = true } },
+                    )
+                }
+                composable(Routes.LYRIA_CHAT) {
+                    com.lyria.reader.ai.AiChatScreen(
+                        nav = aiNav, page = aiPage,
+                        onBack = { nav.popBackStack() },
+                        onOpenSettings = { nav.navigate(Routes.LYRIA_AI) { launchSingleTop = true } },
+                    )
                 }
                 composable(Routes.INFO) {
                     InfoScreen(onBack = { nav.popBackStack() })
@@ -206,6 +254,17 @@ private fun MainScaffold() {
             }
         }
 
+        val aiState by container.aiRepository.state.collectAsStateWithLifecycle()
+        val aiConsent by container.settingsStore.aiConsent.collectAsStateWithLifecycle(initialValue = false)
+        val fabHidden = current == null || current == Routes.LYRIA_CHAT || current == Routes.LYRIA_AI || current.startsWith("reader/")
+        val ai = aiState
+        if (user != null && aiConsent && ai != null && ai.settings.enabled && ai.settings.fabVisible && !fabHidden) {
+            com.lyria.reader.ai.AiFab(
+                settings = container.settingsStore, sizeKey = ai.settings.characterSize, animated = ai.settings.animations,
+                topInset = if (showBar) 64.dp else 0.dp, bottomInset = if (showBar) 80.dp else 0.dp,
+                onClick = { nav.navigate(Routes.LYRIA_CHAT) { launchSingleTop = true } },
+            )
+        }
         SideDrawer(
             open = drawerOpen,
             user = user,

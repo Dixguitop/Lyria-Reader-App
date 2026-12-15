@@ -18,6 +18,9 @@ interface DownloadDao {
     @Query("UPDATE downloaded_works SET coverUri = :uri WHERE mangaId = :id")
     suspend fun setCoverUri(id: String, uri: String?)
 
+    @Query("SELECT COUNT(*) FROM downloaded_works")
+    suspend fun workCount(): Int
+
     @Query("SELECT * FROM downloaded_works")
     fun observeWorks(): Flow<List<DownloadedWorkEntity>>
 

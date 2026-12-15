@@ -112,3 +112,17 @@ Sigue pendiente: rediseño de búsqueda, biblioteca, perfil y ajustes; resto de 
 
 ## Pendiente (prioridades 4–9)
 Lyria AI + botón flotante, mejoras del lector (botones anterior/siguiente), contraste de la introducción, rediseño del perfil, diálogos centrados + «Acerca de», revisión general.
+
+## Tanda 3 (sin compilar: no hay Android SDK en el entorno; verificar con CI)
+
+Hecho en código:
+- Menú Información: diálogos centrados (`LyriaDialog`) y rediseñados; solo datos reales.
+- Intro/onboarding: color de texto explícito según el tema.
+- Descargas agrupadas por obra (`DownloadsScreen`) y detalle por obra (`WorkDownloadsScreen`, ruta `downloads/{id}`); borrar historial nunca borra archivos.
+- Recuperación desde la carpeta (`obra.json`/`capitulo.json`): solo funciona con descargas hechas por esta versión en adelante.
+- Perfil rediseñado (tarjetas, transiciones entre pestañas, botón de editar en Resumen).
+- Detalle de obra: tarjeta de cabecera, etiquetas, sinopsis expandible, botones compactos.
+- Explorar: panel de filtros con efecto real (tipo/estado/orden vía servidor) y etiquetas filtradas en el dispositivo sobre las obras cargadas (el servidor no filtra por género).
+- Lyria AI (`ai/`): ajustes (asistente, capacidades, proveedor/modelo/API key, privacidad, historial de acciones, memoria, familiaridad), chat con SSE, historial de conversaciones, imágenes, confirmaciones para biblioteca, respuestas habladas (TTS del sistema) y botón flotante movible.
+
+No implementado (y no se muestra activo): conversación por voz en tiempo real (Gemini Live), mascota/animaciones del personaje de la web, «Calendario» (no existe en Android), pestaña interna de Favoritos/Historial al navegar desde la IA.

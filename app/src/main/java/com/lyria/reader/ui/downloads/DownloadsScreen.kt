@@ -23,7 +23,12 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import com.lyria.reader.ui.common.FxCard
+import com.lyria.reader.ui.common.LyriaDialog
+import kotlinx.coroutines.flow.map
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -93,6 +98,12 @@ class DownloadsViewModel(
     fun resume(i: DownloadItem) = run { repo.resume(i.mangaId, i.chapterId) }
     fun cancel(i: DownloadItem) = run { repo.cancel(i.mangaId, i.chapterId) }
     fun delete(i: DownloadItem) = run { repo.delete(i.mangaId, i.chapterId) }
+    fun pauseWork(items: List<DownloadItem>) = run {
+        items.filter { it.state == DownloadState.DOWNLOADING || it.state == DownloadState.QUEUED }.forEach { repo.pause(it.mangaId, it.chapterId) }
+    }
+    fun resumeWork(items: List<DownloadItem>) = run {
+        items.filter { it.state == DownloadState.PAUSED || it.state == DownloadState.FAILED }.forEach { repo.resume(it.mangaId, it.chapterId) }
+    }
     fun pauseAll() = run { repo.pauseAll() }
     fun resumeAll() = run { repo.resumeAll() }
     fun retryFailed() = run { repo.retryFailed() }
@@ -103,7 +114,7 @@ class DownloadsViewModel(
 private enum class Confirm { CancelAll, Clear }
 
 @Composable
-fun DownloadsScreen(onBack: () -> Unit) {
+fun DownloadsScreen(onBack: () -> Unit, onOpenWork: (String) -> Unit) {
     val container = LocalContainer.current
     val vm: DownloadsViewModel = viewModel(
         factory = viewModelFactory {
@@ -124,13 +135,14 @@ fun DownloadsScreen(onBack: () -> Unit) {
     var cardConfirm by remember { mutableStateOf<Pair<DownloadItem, Boolean>?>(null) } // true = eliminar, false = cancelar
 
     val all = items.orEmpty()
-    fun of(s: DownloadState) = all.filter { it.state == s }
+    // Una tarjeta por obra (no por capítulo): al entrar se ven sus capítulos.
+    val groups = all.groupBy { it.mangaId }.values.map { WorkGroup(it) }
     val sections = listOf(
         DownloadState.DOWNLOADING to R.string.dl_sec_active,
         DownloadState.QUEUED to R.string.dl_sec_queued,
         DownloadState.PAUSED to R.string.dl_sec_paused,
-        DownloadState.COMPLETED to R.string.dl_sec_completed,
         DownloadState.FAILED to R.string.dl_sec_failed,
+        DownloadState.COMPLETED to R.string.dl_sec_completed,
     )
     val hasRunning = all.any { it.state == DownloadState.DOWNLOADING || it.state == DownloadState.QUEUED }
     val hasPaused = all.any { it.state == DownloadState.PAUSED }
@@ -168,11 +180,11 @@ fun DownloadsScreen(onBack: () -> Unit) {
                     if (hasFailed) GlobalButton(Icons.Filled.Refresh, R.string.dl_retry_failed, vm::retryFailed)
                 }
             }
-            if (all.isNotEmpty()) item("chips") {
+            if (groups.isNotEmpty()) item("chips") {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = filter == null, onClick = { filter = null }, label = { Text("${stringResource(R.string.dl_title)} ${all.size}") })
+                    FilterChip(selected = filter == null, onClick = { filter = null }, label = { Text("${stringResource(R.string.dl_title)} ${groups.size}") })
                     sections.forEach { (st, label) ->
-                        val n = of(st).size
+                        val n = groups.count { it.state == st }
                         if (n > 0) FilterChip(selected = filter == st.name, onClick = { filter = if (filter == st.name) null else st.name }, label = { Text("${stringResource(label)} $n") })
                     }
                 }
@@ -181,16 +193,15 @@ fun DownloadsScreen(onBack: () -> Unit) {
                 EmptyState(DlIcons.Download, stringResource(R.string.dl_empty_title) + "\n" + stringResource(R.string.dl_empty_text))
             }
             sections.forEach { (st, label) ->
-                val list = of(st)
+                val list = groups.filter { it.state == st }
                 if (list.isNotEmpty() && (filter == null || filter == st.name)) {
                     item("h-${st.name}") {
                         Text("${stringResource(label)} · ${list.size}", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 6.dp))
                     }
-                    items(list, key = { it.key }) { item ->
-                        DownloadCard(
-                            item,
-                            onPause = { vm.pause(item) }, onResume = { vm.resume(item) }, onRetry = { vm.resume(item) },
-                            onCancel = { cardConfirm = item to false }, onDelete = { cardConfirm = item to true },
+                    items(list, key = { it.mangaId }) { g ->
+                        WorkGroupCard(
+                            g, onOpen = { onOpenWork(g.mangaId) },
+                            onPause = { vm.pauseWork(g.items) }, onResume = { vm.resumeWork(g.items) },
                         )
                     }
                 }
@@ -243,8 +254,9 @@ private fun Banner(text: String, action: String? = null, onAction: () -> Unit = 
 }
 
 @Composable
-private fun DownloadCard(
+internal fun DownloadCard(
     item: DownloadItem, onPause: () -> Unit, onResume: () -> Unit, onRetry: () -> Unit, onCancel: () -> Unit, onDelete: () -> Unit,
+    onClick: (() -> Unit)? = null,
 ) {
     val live = item.live
     val stateColor = when (item.state) {
@@ -260,7 +272,7 @@ private fun DownloadCard(
         DownloadState.COMPLETED -> R.string.dl_state_completed
         DownloadState.FAILED -> R.string.dl_state_failed
     }
-    Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))) {
+    FxCard(Modifier.fillMaxWidth(), onClick = onClick) {
         Row(Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             AsyncImage(
                 model = item.cover, contentDescription = item.workTitle, contentScale = ContentScale.Crop,
@@ -317,4 +329,144 @@ private fun DownloadCard(
 private fun Act(icon: ImageVector, label: Int, onClick: () -> Unit, subtle: Boolean = false) {
     if (subtle) IconButton(onClick = onClick, modifier = Modifier.size(40.dp)) { Icon(icon, contentDescription = stringResource(label)) }
     else FilledTonalIconButton(onClick = onClick, modifier = Modifier.size(40.dp)) { Icon(icon, contentDescription = stringResource(label)) }
+}
+
+
+/** Capítulos de una misma obra dentro del Centro de descargas. */
+internal class WorkGroup(val items: List<DownloadItem>) {
+    val mangaId = items.first().mangaId
+    val title = items.first().workTitle
+    val cover = items.firstOrNull { it.cover != null }?.cover
+    fun count(s: DownloadState) = items.count { it.state == s }
+    /** Estado que manda sobre la obra: lo activo primero, lo terminado al final. */
+    val state: DownloadState = when {
+        count(DownloadState.DOWNLOADING) > 0 -> DownloadState.DOWNLOADING
+        count(DownloadState.QUEUED) > 0 -> DownloadState.QUEUED
+        count(DownloadState.PAUSED) > 0 -> DownloadState.PAUSED
+        count(DownloadState.FAILED) > 0 -> DownloadState.FAILED
+        else -> DownloadState.COMPLETED
+    }
+}
+
+@Composable
+internal fun WorkGroupCard(g: WorkGroup, onOpen: () -> Unit, onPause: () -> Unit, onResume: () -> Unit) {
+    val unfinished = g.items.filter { it.state != DownloadState.COMPLETED }
+    val speed = g.items.sumOf { it.live?.bytesPerSec ?: 0L }
+    val bytes = g.items.sumOf { it.live?.bytes ?: it.bytes }
+    val pct = if (unfinished.isEmpty()) 100 else unfinished.sumOf { it.percent } / unfinished.size
+    val labels = listOf(
+        DownloadState.DOWNLOADING to R.string.dl_state_downloading, DownloadState.QUEUED to R.string.dl_state_queued,
+        DownloadState.PAUSED to R.string.dl_state_paused, DownloadState.FAILED to R.string.dl_state_failed,
+        DownloadState.COMPLETED to R.string.dl_state_completed,
+    )
+    val summary = labels.mapNotNull { (st, l) -> g.count(st).takeIf { it > 0 }?.let { "$it ${stringResource(l).lowercase()}" } }.joinToString(" · ")
+    val stateColor = when (g.state) {
+        DownloadState.DOWNLOADING -> MaterialTheme.colorScheme.primary
+        DownloadState.FAILED -> MaterialTheme.colorScheme.error
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    FxCard(Modifier.fillMaxWidth(), onClick = onOpen) {
+        Row(Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            AsyncImage(
+                model = g.cover, contentDescription = g.title, contentScale = ContentScale.Crop,
+                modifier = Modifier.width(64.dp).height(92.dp).clip(RoundedCornerShape(12.dp)),
+            )
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(g.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(summary, style = MaterialTheme.typography.labelMedium, color = stateColor, maxLines = 2)
+                if (unfinished.isNotEmpty() && g.state != DownloadState.FAILED) {
+                    LinearProgressIndicator(progress = { pct / 100f }, modifier = Modifier.fillMaxWidth(), strokeCap = androidx.compose.ui.graphics.StrokeCap.Round)
+                    Text(
+                        listOfNotNull("$pct%", if (speed > 0) Formatters.speed(speed) else null, if (bytes > 0) Formatters.bytes(bytes) else null).joinToString(" · "),
+                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    Text(
+                        stringResource(R.string.dl_summary_used, Formatters.bytes(g.items.sumOf { it.bytes })),
+                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            when (g.state) {
+                DownloadState.DOWNLOADING, DownloadState.QUEUED -> Act(DlIcons.Pause, R.string.dl_pause, onPause)
+                DownloadState.PAUSED -> Act(Icons.Filled.PlayArrow, R.string.dl_resume, onResume)
+                DownloadState.FAILED -> Act(Icons.Filled.Refresh, R.string.dl_retry, onResume)
+                DownloadState.COMPLETED -> Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+// ───────────────────────── Capítulos de una obra ─────────────────────────
+
+class WorkDownloadsViewModel(private val repo: DownloadRepository, private val mangaId: String) : ViewModel() {
+    val items: StateFlow<List<DownloadItem>?> = repo.chapterItems(mangaId)
+        .map { m -> m.values.sortedByDescending { it.chapterNumber.toDoubleOrNull() ?: 0.0 } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    private fun run(block: suspend () -> Unit) { viewModelScope.launch { block() } }
+    fun pause(i: DownloadItem) = run { repo.pause(i.mangaId, i.chapterId) }
+    fun resume(i: DownloadItem) = run { repo.resume(i.mangaId, i.chapterId) }
+    fun cancel(i: DownloadItem) = run { repo.cancel(i.mangaId, i.chapterId) }
+    fun delete(i: DownloadItem) = run { repo.delete(i.mangaId, i.chapterId) }
+    fun deleteWork() = run { repo.deleteWork(mangaId) }
+}
+
+@Composable
+fun WorkDownloadsScreen(mangaId: String, onBack: () -> Unit, onOpenWork: (String) -> Unit, onOpenChapter: (String, String) -> Unit) {
+    val container = LocalContainer.current
+    val vm: WorkDownloadsViewModel = viewModel(
+        key = "wd-$mangaId",
+        factory = viewModelFactory { initializer { WorkDownloadsViewModel(container.downloadRepository, mangaId) } },
+    )
+    val list by vm.items.collectAsStateWithLifecycle()
+    var cardConfirm by remember { mutableStateOf<Pair<DownloadItem, Boolean>?>(null) }
+    var confirmWork by remember { mutableStateOf(false) }
+    val chapters = list.orEmpty()
+    val first = chapters.firstOrNull()
+
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back)) }
+            Text(first?.workTitle.orEmpty(), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            IconButton(onClick = { confirmWork = true }, enabled = chapters.isNotEmpty()) {
+                Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.dl_delete_work))
+            }
+        }
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            item("open") {
+                OutlinedButton(onClick = { onOpenWork(mangaId) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
+                    Text(stringResource(R.string.dl_open_work))
+                }
+            }
+            items(chapters, key = { it.chapterId }) { c ->
+                DownloadCard(
+                    c, onPause = { vm.pause(c) }, onResume = { vm.resume(c) }, onRetry = { vm.resume(c) },
+                    onCancel = { cardConfirm = c to false }, onDelete = { cardConfirm = c to true },
+                    onClick = if (c.state == DownloadState.COMPLETED) ({ onOpenChapter(c.mangaId, c.chapterId) }) else null,
+                )
+            }
+        }
+    }
+
+    cardConfirm?.let { (item, isDelete) ->
+        LyriaDialog(
+            onDismiss = { cardConfirm = null }, icon = Icons.Filled.Delete,
+            title = stringResource(if (isDelete) R.string.dl_confirm_delete_title else R.string.dl_confirm_cancel_title),
+            actions = {
+                TextButton(onClick = { cardConfirm = null }) { Text(stringResource(R.string.dl_keep)) }
+                Button(onClick = { if (isDelete) vm.delete(item) else vm.cancel(item); cardConfirm = null }) { Text(stringResource(if (isDelete) R.string.dl_delete else R.string.dl_cancel)) }
+            },
+        ) {
+            Text(if (isDelete) stringResource(R.string.dl_confirm_delete_text, item.workTitle, item.chapterNumber) else stringResource(R.string.dl_confirm_cancel_text))
+        }
+    }
+    if (confirmWork) {
+        LyriaDialog(
+            onDismiss = { confirmWork = false }, icon = Icons.Filled.Delete, title = stringResource(R.string.dl_delete_work),
+            actions = {
+                TextButton(onClick = { confirmWork = false }) { Text(stringResource(R.string.dl_keep)) }
+                Button(onClick = { vm.deleteWork(); confirmWork = false; onBack() }) { Text(stringResource(R.string.dl_delete)) }
+            },
+        ) { Text(stringResource(R.string.dl_confirm_delete_work_text, first?.workTitle.orEmpty())) }
+    }
 }

@@ -436,4 +436,36 @@
     <string name="dl_set_wifi_desc">No descarga con datos móviles. Las descargas esperan a tener Wi-Fi.</string>
     <string name="dl_set_size">Espacio usado por las descargas</string>
 
+
+    <!-- ═══ Información (ventanas) ═══ -->
+    <string name="info_desc_about">Versión, comunidad y bibliotecas que usa la app</string>
+    <string name="info_desc_contact">Escríbenos por correo</string>
+    <string name="info_desc_report">Cuéntanos qué falla para poder arreglarlo</string>
+    <string name="info_desc_suggestions">Propón ideas para mejorar Lyria</string>
+    <string name="info_report_intro">Describe qué ocurrió y en qué pantalla. Cuantos más detalles, más fácil será corregirlo.</string>
+    <string name="info_sug_intro">Tu idea llega directamente al equipo. Cuéntanos qué te gustaría y por qué ayudaría.</string>
+    <string name="info_close">Cerrar</string>
+    <string name="info_cancel">Cancelar</string>
+    <string name="info_done">Listo</string>
+    <string name="info_about_app_name">Lyria Reader</string>
+    <string name="info_about_build">Compilación %1$d</string>
+    <string name="info_about_community">Comunidad</string>
+    <string name="info_about_contact">Contacto</string>
+    <string name="info_about_tech">Datos de la app</string>
+    <string name="info_about_package">Paquete</string>
+    <string name="info_about_libs">Bibliotecas de código abierto</string>
+    <string name="info_about_libs_text">Jetpack Compose, Retrofit, OkHttp, Coil, Room, WorkManager y kotlinx.serialization, bajo licencia Apache 2.0.</string>
+    <string name="info_link_discord">Discord</string>
+    <string name="info_link_tiktok">TikTok</string>
+    <string name="info_link_kofi">Ko-fi (apoyar el proyecto)</string>
+    <string name="info_chars">%1$d / %2$d</string>
+
+    <string name="dl_open_work">Abrir ficha de la obra</string>
+    <string name="dl_confirm_delete_work_text">Se borrarán del dispositivo todos los capítulos descargados de %1$s. Podrás volver a descargarlos.</string>
+    <string name="dl_recover">Recuperar descargas de la carpeta</string>
+    <string name="dl_recover_desc">Busca en la carpeta elegida obras descargadas antes (por ejemplo, tras reinstalar la app) y las añade a tu biblioteca sin conexión.</string>
+    <string name="dl_recover_result">Se recuperaron %1$d capítulos.</string>
+    <string name="dl_recover_none">No se encontró nada nuevo que recuperar.</string>
+    <string name="detail_more">Ver más</string>
+    <string name="detail_less">Ver menos</string>
 </resources>
