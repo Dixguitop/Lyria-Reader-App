@@ -2,7 +2,7 @@ package com.lyria.reader.ai
 
 import kotlinx.serialization.Serializable
 
-/** Modelos de /api/ai/* (servidor: src/ai/routes.js, service.js, settings.js). Solo campos que el servidor realmente envía. */
+/** Modelos de /api/ai/… (servidor: src/ai/routes.js, service.js, settings.js). Solo campos que el servidor realmente envía. */
 
 @Serializable
 data class AiProviderSettings(
@@ -129,5 +129,5 @@ sealed interface AiEvent {
 /** Imagen adjunta ya preparada (JPEG en base64, sin prefijo data:). */
 class AiImage(val mime: String, val data: String, val preview: android.graphics.Bitmap?)
 
-/** Error de las llamadas /ai/* con el código del servidor (no_key, quota, rate_limit…). */
+/** Error de las llamadas /ai/… con el código del servidor (no_key, quota, rate_limit…). */
 class AiException(val status: Int, val code: String?, override val message: String) : Exception(message)
