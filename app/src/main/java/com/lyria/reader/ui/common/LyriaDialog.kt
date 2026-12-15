@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.rememberScrollState
@@ -65,7 +66,8 @@ fun LyriaDialog(
         val accent = MaterialTheme.colorScheme.primary
         Box(Modifier.fillMaxSize().systemBarsPadding().imePadding().padding(horizontal = 20.dp, vertical = 24.dp), contentAlignment = Alignment.Center) {
             Surface(
-                modifier = modifier.widthIn(max = 460.dp).fillMaxWidth()
+                // Limita altura para que acciones/cerrar no queden fuera de la zona visible en pantallas altas.
+                modifier = modifier.widthIn(max = 460.dp).fillMaxWidth().heightIn(max = 640.dp)
                     .graphicsLayer { alpha = t.coerceIn(0f, 1f); scaleX = 0.9f + 0.1f * t; scaleY = 0.9f + 0.1f * t },
                 shape = RoundedCornerShape(28.dp),
                 color = MaterialTheme.colorScheme.surface,

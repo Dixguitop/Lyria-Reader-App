@@ -118,6 +118,7 @@ fun SettingsHub(
     val treeUri by container.settingsStore.downloadTreeUri.collectAsStateWithLifecycle(initialValue = null)
     val parallel by container.settingsStore.downloadParallel.collectAsStateWithLifecycle(initialValue = 2)
     val wifiOnly by container.settingsStore.downloadWifiOnly.collectAsStateWithLifecycle(initialValue = false)
+    val dlQuality by container.settingsStore.downloadQuality.collectAsStateWithLifecycle(initialValue = "720")
     val usedBytes by container.downloadRepository.totalBytes.collectAsStateWithLifecycle(initialValue = 0L)
     var folderName by remember { mutableStateOf<String?>(null) }
     var confirmChange by remember { mutableStateOf(false) }
@@ -163,6 +164,18 @@ fun SettingsHub(
                     }
                 },
             )
+        }
+        HorizontalDivider()
+        Text(stringResource(R.string.dl_set_quality), style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(R.string.dl_set_quality_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+            listOf("360", "480", "720", "1080", "full").forEach { q ->
+                FilterChip(
+                    selected = dlQuality == q,
+                    onClick = { scope.launch { container.settingsStore.setDownloadQuality(q) } },
+                    label = { Text(if (q == "full") stringResource(R.string.dl_set_quality_full) else "${q}p") },
+                )
+            }
         }
         HorizontalDivider()
         Text(

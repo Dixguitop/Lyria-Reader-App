@@ -57,6 +57,8 @@ import com.lyria.reader.ui.screens.NotReadyScreen
 import com.lyria.reader.ui.search.SearchScreen
 import com.lyria.reader.ui.settings.SettingsScreen
 import com.lyria.reader.ui.settings.PersonalizationScreen
+import com.lyria.reader.ui.common.SocialFab
+import com.lyria.reader.ui.common.SocialSheet
 import com.lyria.reader.R
 
 @Composable
@@ -126,7 +128,11 @@ private fun MainScaffold() {
             },
             bottomBar = {
                 if (showBar) {
-                    NavigationBar {
+                    val scheme = MaterialTheme.colorScheme
+                    NavigationBar(
+                        containerColor = scheme.surfaceContainer,
+                        contentColor = scheme.onSurface,
+                    ) {
                         TopLevel.entries.forEach { item ->
                             NavigationBarItem(
                                 selected = current == item.route,
@@ -139,6 +145,13 @@ private fun MainScaffold() {
                                 },
                                 icon = { Icon(item.icon, contentDescription = stringResource(item.label)) },
                                 label = { Text(stringResource(item.label)) },
+                                colors = androidx.compose.material3.NavigationBarItemDefaults.colors(
+                                    selectedIconColor = scheme.primary,
+                                    selectedTextColor = scheme.primary,
+                                    indicatorColor = scheme.primary.copy(alpha = 0.18f),
+                                    unselectedIconColor = scheme.onSurfaceVariant,
+                                    unselectedTextColor = scheme.onSurfaceVariant,
+                                ),
                             )
                         }
                     }
@@ -256,13 +269,35 @@ private fun MainScaffold() {
 
         val aiState by container.aiRepository.state.collectAsStateWithLifecycle()
         val aiConsent by container.settingsStore.aiConsent.collectAsStateWithLifecycle(initialValue = false)
-        val fabHidden = current == null || current == Routes.LYRIA_CHAT || current == Routes.LYRIA_AI || current.startsWith("reader/")
+        val fabHidden = current == null || current == Routes.LYRIA_CHAT || current == Routes.LYRIA_AI || current?.startsWith("reader/") == true
+        val topInset = if (showBar) 64.dp else 0.dp
+        val bottomInset = if (showBar) 80.dp else 0.dp
+        var socialOpen by remember { mutableStateOf(false) }
+
+        // FAB de comunidad (siempre visible fuera del lector/chat), arrastrable.
+        if (!fabHidden) {
+            SocialFab(
+                settings = container.settingsStore,
+                topInset = topInset,
+                bottomInset = bottomInset,
+                onOpen = { socialOpen = true },
+            )
+        }
+        if (socialOpen) {
+            SocialSheet(onDismiss = { socialOpen = false })
+        }
+
+        // FAB de Lyria AI: respeta ajustes del servidor; si hay consentimiento abre el chat, si no va a ajustes.
         val ai = aiState
-        if (user != null && aiConsent && ai != null && ai.settings.enabled && ai.settings.fabVisible && !fabHidden) {
+        val showAiFab = !fabHidden && ai != null && ai.settings.enabled && ai.settings.fabVisible && (user != null)
+        if (showAiFab) {
             com.lyria.reader.ai.AiFab(
-                settings = container.settingsStore, sizeKey = ai.settings.characterSize, animated = ai.settings.animations,
-                topInset = if (showBar) 64.dp else 0.dp, bottomInset = if (showBar) 80.dp else 0.dp,
-                onClick = { nav.navigate(Routes.LYRIA_CHAT) { launchSingleTop = true } },
+                settings = container.settingsStore, sizeKey = ai!!.settings.characterSize, animated = ai.settings.animations,
+                topInset = topInset, bottomInset = bottomInset,
+                onClick = {
+                    if (aiConsent) nav.navigate(Routes.LYRIA_CHAT) { launchSingleTop = true }
+                    else nav.navigate(Routes.LYRIA_AI) { launchSingleTop = true }
+                },
             )
         }
         SideDrawer(

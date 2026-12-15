@@ -470,4 +470,16 @@
     <string name="detail_less">Ver menos</string>
     <string name="reader_prev_short">Anterior</string>
     <string name="reader_next_short">Siguiente</string>
+
+    <string name="dl_set_quality">Calidad de descarga</string>
+    <string name="dl_set_quality_desc">Más baja = menos peso y peor imagen. Más alta = mejor imagen y más espacio. Solo afecta a descargas nuevas.</string>
+    <string name="dl_set_quality_full">Original</string>
+    <string name="social_fab_cd">Comunidad y apoyo</string>
+    <string name="social_title">Comunidad y apoyo</string>
+    <string name="social_subtitle">Redes y donaciones voluntarias</string>
+    <string name="social_discord">Únete a nuestro Discord</string>
+    <string name="social_tiktok">Síguenos en TikTok</string>
+    <string name="social_kofi">Cómprame un café</string>
+    <string name="social_note">Lyria es gratuita. Apoyar en Ko-fi es voluntario y no desbloquea funciones ni cambia tu cuenta.</string>
+
 </resources>

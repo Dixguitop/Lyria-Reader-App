@@ -1,6 +1,8 @@
 package com.lyria.reader.core.download
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import androidx.documentfile.provider.DocumentFile
 import com.lyria.reader.R
 import com.lyria.reader.core.common.ApiResult
@@ -39,6 +41,7 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
@@ -351,10 +354,13 @@ class DownloadEngine(
         }
 
     private suspend fun downloadPage(t: Tracker, m: String, c: String, dir: DocumentFile, idx: Int, total: Int, url: String) {
+        val maxSide = when (settings.downloadQuality.first()) {
+            "360" -> 360; "480" -> 480; "720" -> 720; "1080" -> 1080; else -> 0
+        }
         var attempt = 0
         while (true) {
             try {
-                val saved = fetch(url, dir, { ext -> FileNaming.pageName(idx, total, ext) }) { b ->
+                val saved = fetch(url, dir, { ext -> FileNaming.pageName(idx, total, ext) }, maxSide) { b ->
                     t.inflight[idx] = b
                     emit(t, force = false)
                 }
@@ -392,7 +398,7 @@ class DownloadEngine(
     private class Saved(val name: String, val uri: String, val bytes: Long)
 
     /** Descarga [url] en un archivo nuevo de [dir]. Cancelable: al cancelar la corrutina se cancela la llamada HTTP. */
-    private suspend fun fetch(url: String, dir: DocumentFile, nameFor: (String) -> String, onBytes: (Long) -> Unit): Saved =
+    private suspend fun fetch(url: String, dir: DocumentFile, nameFor: (String) -> String, maxSide: Int = 0, onBytes: (Long) -> Unit): Saved =
         withContext(Dispatchers.IO) {
             val call = client.newCall(Request.Builder().url(url).build())
             coroutineScope {
@@ -400,7 +406,7 @@ class DownloadEngine(
                     try { awaitCancellation() } finally { call.cancel() }
                 }
                 try {
-                    blockingFetch(call, url, dir, nameFor, onBytes)
+                    blockingFetch(call, url, dir, nameFor, maxSide, onBytes)
                 } catch (e: IOException) {
                     if (!isActive) throw CancellationException("cancelado")
                     throw mapIo(e)
@@ -410,7 +416,7 @@ class DownloadEngine(
             }
         }
 
-    private fun blockingFetch(call: okhttp3.Call, url: String, dir: DocumentFile, nameFor: (String) -> String, onBytes: (Long) -> Unit): Saved {
+    private fun blockingFetch(call: okhttp3.Call, url: String, dir: DocumentFile, nameFor: (String) -> String, maxSide: Int, onBytes: (Long) -> Unit): Saved {
         call.execute().use { resp ->
             if (!resp.isSuccessful) {
                 val c = resp.code
@@ -422,35 +428,71 @@ class DownloadEngine(
             if (ctype != null && (ctype.startsWith("text/", true) || ctype.contains("json", true))) {
                 throw DownloadFailure(str(R.string.dl_err_not_image), true)
             }
-            val (ext, mime) = FileNaming.imageTypeFor(ctype, url)
+            val raw = body.bytes()
+            if (raw.isEmpty()) throw IOException("incompleto")
+            onBytes(raw.size.toLong())
+
+            val (bytes, ext, mime) = if (maxSide > 0) {
+                reencode(raw, maxSide) ?: run {
+                    val (e, m) = FileNaming.imageTypeFor(ctype, url)
+                    Triple(raw, e, m)
+                }
+            } else {
+                val (e, m) = FileNaming.imageTypeFor(ctype, url)
+                Triple(raw, e, m)
+            }
+
             val name = nameFor(ext)
             val doc = storage.createFile(dir, mime, name) ?: throw DownloadFailure(str(R.string.dl_err_create), false)
             var ok = false
             try {
                 val out = storage.openOutput(doc.uri) ?: throw DownloadFailure(str(R.string.dl_err_create), false)
-                var written = 0L
                 out.use { o ->
-                    body.byteStream().use { input ->
-                        val buf = ByteArray(64 * 1024)
-                        while (true) {
-                            val n = input.read(buf)
-                            if (n < 0) break
-                            o.write(buf, 0, n)
-                            written += n
-                            onBytes(written)
-                        }
-                    }
+                    o.write(bytes)
                     o.flush()
                 }
-                val expected = body.contentLength()
-                if (written == 0L || (expected > 0 && written != expected)) throw IOException("incompleto")
                 ok = true
-                return Saved(name, doc.uri.toString(), written)
+                return Saved(name, doc.uri.toString(), bytes.size.toLong())
             } finally {
                 // Nunca dejar un archivo a medias en la carpeta del usuario.
                 if (!ok) runCatching { doc.delete() }
             }
         }
+    }
+
+
+    /**
+     * Reescala la imagen para que el lado mayor no supere [maxSide] y la guarda como JPEG
+     * (menos peso en calidades bajas). Devuelve null si no se pudo decodificar.
+     */
+    private fun reencode(raw: ByteArray, maxSide: Int): Triple<ByteArray, String, String>? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(raw, 0, raw.size, bounds)
+        val w = bounds.outWidth
+        val h = bounds.outHeight
+        if (w <= 0 || h <= 0) return null
+        var sample = 1
+        val longest = maxOf(w, h)
+        while (longest / sample > maxSide * 2) sample *= 2
+        val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+        val bmp = BitmapFactory.decodeByteArray(raw, 0, raw.size, opts) ?: return null
+        val scaled = if (maxOf(bmp.width, bmp.height) > maxSide) {
+            val ratio = maxSide.toFloat() / maxOf(bmp.width, bmp.height)
+            val nw = (bmp.width * ratio).toInt().coerceAtLeast(1)
+            val nh = (bmp.height * ratio).toInt().coerceAtLeast(1)
+            Bitmap.createScaledBitmap(bmp, nw, nh, true).also { if (it !== bmp) bmp.recycle() }
+        } else bmp
+        val baos = ByteArrayOutputStream()
+        // Calidad JPEG: más baja si el tope es más bajo.
+        val q = when {
+            maxSide <= 360 -> 62
+            maxSide <= 480 -> 70
+            maxSide <= 720 -> 78
+            else -> 85
+        }
+        scaled.compress(Bitmap.CompressFormat.JPEG, q, baos)
+        scaled.recycle()
+        return Triple(baos.toByteArray(), "jpg", "image/jpeg")
     }
 
     private fun mapIo(e: IOException): DownloadFailure {

@@ -24,13 +24,33 @@ class SettingsStore(private val context: Context) {
     val aiFabY: Flow<Float?> = context.dataStore.data.map { it[AI_FAB_Y] }
     suspend fun setAiFab(x: Float, y: Float) = context.dataStore.edit { it[AI_FAB_X] = x.coerceIn(0f, 1f); it[AI_FAB_Y] = y.coerceIn(0f, 1f) }
     suspend fun resetAiFab() = context.dataStore.edit { it.remove(AI_FAB_X); it.remove(AI_FAB_Y) }
+
+    /** Posición del botón flotante de comunidad (corazón). */
+    val socialFabX: Flow<Float?> = context.dataStore.data.map { it[SOCIAL_FAB_X] }
+    val socialFabY: Flow<Float?> = context.dataStore.data.map { it[SOCIAL_FAB_Y] }
+    suspend fun setSocialFab(x: Float, y: Float) = context.dataStore.edit {
+        it[SOCIAL_FAB_X] = x.coerceIn(0f, 1f)
+        it[SOCIAL_FAB_Y] = y.coerceIn(0f, 1f)
+    }
+
     val favoriteGenres: Flow<Set<String>> = context.dataStore.data.map { it[FAVORITE_GENRES] ?: emptySet() }
 
     /** Capítulos que se descargan a la vez (1–3). */
     val downloadParallel: Flow<Int> = context.dataStore.data.map { (it[DOWNLOAD_PARALLEL] ?: 2).coerceIn(1, 3) }
     val downloadWifiOnly: Flow<Boolean> = context.dataStore.data.map { it[DOWNLOAD_WIFI_ONLY] ?: false }
+    /**
+     * Calidad de las páginas al descargar: 360 / 480 / 720 / 1080 / full.
+     * Valores bajos reescalan y pesan menos; `full` guarda el original del servidor.
+     */
+    val downloadQuality: Flow<String> = context.dataStore.data.map { it[DOWNLOAD_QUALITY] ?: "720" }
     suspend fun setDownloadParallel(n: Int) = context.dataStore.edit { it[DOWNLOAD_PARALLEL] = n.coerceIn(1, 3) }
     suspend fun setDownloadWifiOnly(v: Boolean) = context.dataStore.edit { it[DOWNLOAD_WIFI_ONLY] = v }
+    suspend fun setDownloadQuality(q: String) = context.dataStore.edit {
+        it[DOWNLOAD_QUALITY] = when (q) {
+            "360", "480", "720", "1080", "full" -> q
+            else -> "720"
+        }
+    }
 
     suspend fun setLastIntroIndex(index: Int) = context.dataStore.edit { it[LAST_INTRO_INDEX] = index }
     suspend fun setAiConsent(consent: Boolean) = context.dataStore.edit { it[AI_CONSENT] = consent }
@@ -114,8 +134,11 @@ class SettingsStore(private val context: Context) {
         val LAST_INTRO_INDEX = intPreferencesKey("last_intro_index")
         val DOWNLOAD_PARALLEL = intPreferencesKey("download_parallel")
         val DOWNLOAD_WIFI_ONLY = booleanPreferencesKey("download_wifi_only")
+        val DOWNLOAD_QUALITY = stringPreferencesKey("download_quality")
         val AI_FAB_X = floatPreferencesKey("ai_fab_x")
         val AI_FAB_Y = floatPreferencesKey("ai_fab_y")
+        val SOCIAL_FAB_X = floatPreferencesKey("social_fab_x")
+        val SOCIAL_FAB_Y = floatPreferencesKey("social_fab_y")
         val AI_CONSENT = booleanPreferencesKey("ai_consent")
         val FAVORITE_GENRES = stringSetPreferencesKey("favorite_genres")
 
