@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -104,14 +106,14 @@ fun LyriaDialog(
 }
 
 /** Sustituto de `AlertDialog` con el diseño centrado de la app. Mismos nombres de parámetros para migrar sin tocar la lógica. */
-@androidx.compose.runtime.Composable
+@Composable
 fun LyriaAlert(
     onDismissRequest: () -> Unit,
     title: String,
-    text: @androidx.compose.runtime.Composable () -> Unit,
-    confirmButton: @androidx.compose.runtime.Composable () -> Unit,
-    dismissButton: (@androidx.compose.runtime.Composable () -> Unit)? = null,
-    icon: androidx.compose.ui.graphics.vector.ImageVector = androidx.compose.material.icons.Icons.Filled.Info,
+    text: @Composable () -> Unit,
+    confirmButton: @Composable () -> Unit,
+    dismissButton: (@Composable () -> Unit)? = null,
+    icon: ImageVector = Icons.Filled.Info,
 ) {
     LyriaDialog(
         onDismiss = onDismissRequest, icon = icon, title = title,
