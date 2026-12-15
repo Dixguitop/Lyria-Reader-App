@@ -480,6 +480,9 @@
     <string name="social_discord">Únete a nuestro Discord</string>
     <string name="social_tiktok">Síguenos en TikTok</string>
     <string name="social_kofi">Cómprame un café</string>
+    <string name="social_discord_sub">Comunidad, novedades y soporte</string>
+    <string name="social_tiktok_sub">@lyria.reader</string>
+    <string name="social_kofi_sub">Apoyo voluntario</string>
     <string name="social_note">Lyria es gratuita. Apoyar en Ko-fi es voluntario y no desbloquea funciones ni cambia tu cuenta.</string>
 
 </resources>

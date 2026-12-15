@@ -7,6 +7,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.core.tween
 import com.lyria.reader.ui.home.preloadHome
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -192,7 +193,7 @@ private fun MainScaffold() {
                 else -> null
             }
             NavHost(
-                nav, startDestination = TopLevel.Home.route, modifier = Modifier.padding(padding),
+                nav, startDestination = TopLevel.Home.route, modifier = Modifier.padding(padding).consumeWindowInsets(padding),
                 enterTransition = { fadeIn(tween(260)) + slideInHorizontally(tween(260)) { it / 10 } },
                 exitTransition = { fadeOut(tween(180)) },
                 popEnterTransition = { fadeIn(tween(260)) },
@@ -275,8 +276,9 @@ private fun MainScaffold() {
 
         val aiState by container.aiRepository.state.collectAsStateWithLifecycle()
         val aiConsent by container.settingsStore.aiConsent.collectAsStateWithLifecycle(initialValue = false)
-        // Solo se ocultan en chat de Lyria y en el lector a pantalla completa.
+        // Solo se ocultan en el chat/ajustes de Lyria y en el lector a pantalla completa (igual que la web).
         val fabHidden = current == Routes.LYRIA_CHAT || current == Routes.LYRIA_AI || (current?.startsWith("reader/") == true)
+        // Alto EXTRA de la barra superior/inferior de la app; las barras del sistema las suma DraggableFab por su cuenta.
         val topInset = if (showBar) 64.dp else 0.dp
         val bottomInset = if (showBar) 80.dp else 0.dp
         var socialOpen by remember { mutableStateOf(false) }
@@ -292,21 +294,24 @@ private fun MainScaffold() {
                     onOpen = { socialOpen = true },
                 )
                 val ai = aiState
-                // Visible en pestañas principales y detalle; si no hay ajustes del servidor usa valores por defecto.
-                // Sin exigir login ni flags remotos para que el botón no "desaparezca".
-                com.lyria.reader.ai.AiFab(
-                    settings = container.settingsStore,
-                    sizeKey = ai?.settings?.characterSize ?: "md",
-                    animated = ai?.settings?.animations ?: true,
-                    topInset = topInset,
-                    bottomInset = bottomInset,
-                    onClick = {
-                        when {
-                            aiConsent -> nav.navigate(Routes.LYRIA_CHAT) { launchSingleTop = true }
-                            else -> nav.navigate(Routes.LYRIA_AI) { launchSingleTop = true }
-                        }
-                    },
-                )
+                // Sin ajustes del servidor (sin sesión) se usan los valores por defecto y el botón se ve igualmente;
+                // con ajustes se respetan «Activar Lyria AI» y «Mostrar botón flotante» (como en la web).
+                val aiFabShown = ai == null || (ai.settings.enabled && ai.settings.fabVisible)
+                if (aiFabShown) {
+                    com.lyria.reader.ai.AiFab(
+                        settings = container.settingsStore,
+                        sizeKey = ai?.settings?.characterSize ?: "md",
+                        animated = ai?.settings?.animations ?: true,
+                        topInset = topInset,
+                        bottomInset = bottomInset,
+                        onClick = {
+                            when {
+                                aiConsent -> nav.navigate(Routes.LYRIA_CHAT) { launchSingleTop = true }
+                                else -> nav.navigate(Routes.LYRIA_AI) { launchSingleTop = true }
+                            }
+                        },
+                    )
+                }
             }
         }
         if (socialOpen) {

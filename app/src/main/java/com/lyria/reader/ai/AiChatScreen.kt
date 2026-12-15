@@ -3,8 +3,14 @@ package com.lyria.reader.ai
 import android.speech.tts.TextToSpeech
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,28 +24,34 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -49,6 +61,8 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -60,9 +74,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -75,8 +99,22 @@ import com.lyria.reader.ui.common.FxCard
 import com.lyria.reader.ui.common.GlowIcon
 import com.lyria.reader.ui.common.LocalContainer
 import com.lyria.reader.ui.common.LyriaDialog
+import com.lyria.reader.ui.common.SectionLabel
 import com.lyria.reader.ui.common.appear
+import kotlinx.coroutines.launch
 import java.util.Locale
+
+/** Texto legible sobre el color de acento (en temas claros como Obsidiana el acento es casi blanco). */
+private fun readableOn(color: Color): Color = if (color.luminance() > 0.6f) Color(0xFF111111) else Color.White
+
+private data class Suggestion(val icon: ImageVector, val title: String, val subtitle: String, val prompt: String, val capability: String?)
+
+private val SUGGESTIONS = listOf(
+    Suggestion(Icons.Filled.Search, "Buscar una obra", "Mangas, manhwas y manhuas", "Quiero buscar una obra nueva para leer", "search"),
+    Suggestion(Icons.Filled.PlayArrow, "Seguir leyendo", "Retoma donde lo dejaste", "Quiero seguir leyendo donde lo dejé", null),
+    Suggestion(Icons.Filled.Favorite, "Mi biblioteca", "Favoritos y listas", "Llévame a mi biblioteca", "navigation"),
+    Suggestion(Icons.Filled.Star, "Recomiéndame", "Algo para leer hoy", "Recomiéndame algo para leer hoy", "search"),
+)
 
 @Composable
 fun AiChatScreen(nav: AiNav, onBack: () -> Unit, onOpenSettings: () -> Unit, page: String?) {
@@ -92,6 +130,7 @@ fun AiChatScreen(nav: AiNav, onBack: () -> Unit, onOpenSettings: () -> Unit, pag
     val attachments by vm.attachments.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val clipboard = LocalClipboardManager.current
     var input by rememberSaveable { mutableStateOf("") }
     var showHistory by remember { mutableStateOf(false) }
     var noticeForImages by remember { mutableStateOf(false) }
@@ -123,89 +162,70 @@ fun AiChatScreen(nav: AiNav, onBack: () -> Unit, onOpenSettings: () -> Unit, pag
     val listState = rememberLazyListState()
     LaunchedEffect(messages.size, messages.lastOrNull()?.text?.length) { if (messages.isNotEmpty()) listState.animateScrollToItem(messages.lastIndex) }
 
-    Column(Modifier.fillMaxSize().imePadding()) {
-        // Cabecera
-        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Minimizar") }
-            LyriaPortrait(LyriaMood.Idle, round = true, size = 38.dp)
-            Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                Text("Lyria AI", style = MaterialTheme.typography.titleMedium)
-                st?.let { Text(it.active.model.ifBlank { "Sin conexión con la IA" }, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-            }
-            IconButton(onClick = { vm.loadConversations(); showHistory = true }) { Icon(Icons.Filled.Menu, contentDescription = "Historial") }
-            IconButton(onClick = vm::newChat) { Icon(Icons.Filled.Add, contentDescription = "Nueva conversación") }
-            IconButton(onClick = onOpenSettings) { Icon(Icons.Filled.Settings, contentDescription = "Ajustes de Lyria AI") }
-            IconButton(onClick = onBack) { Icon(Icons.Filled.Close, contentDescription = "Cerrar") }
-        }
+    val s = st
+    val blocked: String? = when {
+        !consent -> "Activa Lyria AI en sus ajustes para empezar a conversar."
+        s == null -> null
+        !s.settings.enabled -> "Lyria AI está desactivada en tus ajustes."
+        !s.active.connected -> "Aún no hay una API key disponible para el proveedor activo."
+        !s.can("text") -> "La conversación textual está desactivada en Capacidades."
+        else -> null
+    }
+    val status = when {
+        busy && mood == LyriaMood.Working -> "Trabajando…"
+        busy && mood == LyriaMood.Thinking -> "Pensando…"
+        busy -> "Escribiendo…"
+        s == null -> "Cargando…"
+        !s.active.connected -> "Sin conexión con la IA"
+        else -> s.active.model.ifBlank { "Lista para ayudarte" }
+    }
 
-        val s = st
-        val blocked: String? = when {
-            !consent -> "Activa Lyria AI en sus ajustes para empezar a conversar."
-            s == null -> null
-            !s.settings.enabled -> "Lyria AI está desactivada en tus ajustes."
-            !s.active.connected -> "Aún no hay una API key disponible para el proveedor activo."
-            !s.can("text") -> "La conversación textual está desactivada en Capacidades."
-            else -> null
-        }
+    Column(Modifier.fillMaxSize().imePadding()) {
+        ChatHeader(
+            status = status,
+            online = s?.active?.connected == true,
+            mood = if (mood.special) LyriaMood.Idle else mood,
+            onHistory = { vm.loadConversations(); showHistory = true },
+            onNew = vm::newChat,
+            onSettings = onOpenSettings,
+            onClose = onBack,
+        )
 
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (s == null && consent) {
-                CircularProgressIndicator(Modifier.align(Alignment.Center))
-            } else if (blocked != null) {
-                Column(Modifier.align(Alignment.Center).padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    LyriaPortrait(if (s?.settings?.enabled == false) LyriaMood.Sleeping else LyriaMood.Worried, Modifier.fillMaxWidth().height(170.dp))
-                    Text(blocked, style = MaterialTheme.typography.bodyLarge)
-                    Button(onClick = onOpenSettings) { Text("Abrir ajustes") }
-                }
-            } else if (messages.isEmpty()) {
-                Column(Modifier.align(Alignment.Center).padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    LyriaPortrait(if (mood == LyriaMood.Idle) LyriaMood.Greeting else mood, floating = st?.settings?.animations == true, size = 190.dp)
-                    Text("¿Qué quieres leer hoy?", style = MaterialTheme.typography.titleLarge)
-                    Text("Pídeme buscar una obra, abrir un capítulo o gestionar tu biblioteca. Las acciones sobre tu biblioteca siempre te pedirán confirmación.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            } else {
-                Box(Modifier.fillMaxSize()) {
-                LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            when {
+                s == null && consent -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+                blocked != null -> BlockedCard(blocked, sleeping = s?.settings?.enabled == false, onSettings = onOpenSettings)
+                messages.isEmpty() -> WelcomeHero(
+                    mood = if (mood == LyriaMood.Idle) LyriaMood.Greeting else mood,
+                    floating = s?.settings?.animations == true,
+                    can = { cap -> s?.can(cap) == true },
+                    onPick = { prompt -> vm.send(prompt) },
+                )
+                else -> LazyColumn(
+                    Modifier.fillMaxSize(), state = listState,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
                     items(messages, key = { it.key }) { m ->
                         MessageBubble(
                             m, onOpenWork = { nav.openWork(it) },
                             onConfirm = { itemKey, ok -> vm.confirm(m.key, itemKey, ok) },
                             onRetry = vm::retry,
+                            onCopy = { text -> clipboard.setText(AnnotatedString(text)); scope.launch { snackbar.showSnackbar("Copiado") } },
                         )
                     }
-                }
-                if (busy || mood != LyriaMood.Idle) LyriaPortrait(mood, Modifier.align(Alignment.TopEnd).padding(8.dp), floating = st?.settings?.animations == true, size = 84.dp)
                 }
             }
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
         }
 
-        // Entrada
         if (blocked == null && consent && s != null) {
-            if (attachments.isNotEmpty()) LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(attachments.size) { i ->
-                    Box {
-                        attachments[i].preview?.let { Image(it.asImageBitmap(), null, Modifier.size(64.dp).clip(RoundedCornerShape(10.dp)), contentScale = ContentScale.Crop) }
-                        IconButton(onClick = { vm.removeAttachment(i) }, Modifier.align(Alignment.TopEnd).size(22.dp).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.8f), RoundedCornerShape(50))) {
-                            Icon(Icons.Filled.Close, "Quitar", Modifier.size(14.dp))
-                        }
-                    }
-                }
-            }
-            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (s.can("attach")) IconButton(onClick = { if (s.settings.privacy.imageNoticeAccepted) picker.launch("image/*") else noticeForImages = true }, enabled = !busy) {
-                    Icon(Icons.Filled.Add, contentDescription = "Adjuntar imagen")
-                }
-                OutlinedTextField(
-                    value = input, onValueChange = { if (it.length <= s.limits.messageChars) input = it },
-                    placeholder = { Text("Escribe a Lyria…") }, modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(22.dp), maxLines = 4,
-                )
-                if (busy) FilledIconButton(onClick = vm::cancel) { Icon(Icons.Filled.Close, contentDescription = "Detener") }
-                else FilledIconButton(onClick = { vm.send(input); input = "" }, enabled = input.isNotBlank() || attachments.isNotEmpty()) {
-                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Enviar")
-                }
-            }
+            ChatInput(
+                input = input, onInput = { input = it }, limit = s.limits.messageChars, busy = busy,
+                canAttach = s.can("attach"), attachments = attachments, onRemoveAttachment = vm::removeAttachment,
+                onAttach = { if (s.settings.privacy.imageNoticeAccepted) picker.launch("image/*") else noticeForImages = true },
+                onSend = { vm.send(input); input = "" }, onStop = vm::cancel,
+            )
         }
     }
 
@@ -227,79 +247,379 @@ fun AiChatScreen(nav: AiNav, onBack: () -> Unit, onOpenSettings: () -> Unit, pag
     if (showHistory) HistoryDialog(vm, onClose = { showHistory = false })
 }
 
+// ───────────────────────────── Cabecera ─────────────────────────────
+
 @Composable
-private fun MessageBubble(m: UiMsg, onOpenWork: (String) -> Unit, onConfirm: (String, Boolean) -> Unit, onRetry: () -> Unit) {
+private fun ChatHeader(
+    status: String, online: Boolean, mood: LyriaMood,
+    onHistory: () -> Unit, onNew: () -> Unit, onSettings: () -> Unit, onClose: () -> Unit,
+) {
     val scheme = MaterialTheme.colorScheme
-    val mine = m.role == "user"
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = if (mine) Alignment.End else Alignment.Start, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (m.text.isNotBlank() || m.status == MsgStatus.Streaming || m.images > 0) {
-          Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (!mine) LyriaPortrait(LyriaMood.Idle, round = true, size = 30.dp)
-            Box(
-                Modifier.widthIn(max = 320.dp).clip(RoundedCornerShape(18.dp))
-                    .background(if (mine) scheme.primary else scheme.surfaceVariant)
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-            ) {
-                if (m.text.isBlank() && m.status == MsgStatus.Streaming) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                else Text(
-                    (if (m.images > 0) "🖼 ×${m.images}  " else "") + m.text,
-                    color = if (mine) scheme.onPrimary else scheme.onSurface, style = MaterialTheme.typography.bodyMedium,
+    FxCard(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), corner = 24.dp) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 10.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box {
+                LyriaPortrait(mood, round = true, size = 46.dp)
+                Box(
+                    Modifier.align(Alignment.BottomEnd).size(13.dp).clip(CircleShape)
+                        .background(if (online) scheme.primary else scheme.onSurfaceVariant)
+                        .border(2.dp, scheme.surface, CircleShape),
                 )
             }
-          }
+            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                Text("Lyria AI", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
+                Text(status, style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            HeaderAction(Icons.Filled.Menu, "Historial", onHistory)
+            HeaderAction(Icons.Filled.Add, "Nueva conversación", onNew)
+            HeaderAction(Icons.Filled.Settings, "Ajustes de Lyria AI", onSettings)
+            HeaderAction(Icons.Filled.Close, "Cerrar", onClose)
         }
-        m.tools.forEach { Text("• $it", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant) }
-        if (m.cards.isNotEmpty()) LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            items(m.cards, key = { it.id }) { c ->
-                Column(Modifier.width(96.dp).clickable { onOpenWork(c.id) }) {
-                    AsyncImage(AssetUrls.resolve(c.cover), c.title, Modifier.fillMaxWidth().height(138.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop)
-                    Text(c.title, style = MaterialTheme.typography.labelSmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+    }
+}
+
+@Composable
+private fun HeaderAction(icon: ImageVector, description: String, onClick: () -> Unit) {
+    IconButton(onClick = onClick, modifier = Modifier.size(40.dp)) {
+        Icon(icon, contentDescription = description, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(22.dp))
+    }
+}
+
+// ───────────────────────────── Estados vacíos ─────────────────────────────
+
+@Composable
+private fun WelcomeHero(mood: LyriaMood, floating: Boolean, can: (String) -> Boolean, onPick: (String) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val items = SUGGESTIONS.filter { it.capability == null || can(it.capability) }
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        FxCard(Modifier.fillMaxWidth().appear(0), corner = 28.dp) {
+            Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                LyriaPortrait(mood, floating = floating, size = 170.dp)
+                Text("¿Qué quieres leer hoy?", style = MaterialTheme.typography.titleLarge, color = scheme.onSurface, textAlign = TextAlign.Center)
+                Text(
+                    "Pídeme buscar una obra, abrir un capítulo o gestionar tu biblioteca. Las acciones sobre tu biblioteca siempre te pedirán confirmación.",
+                    style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center,
+                )
+            }
+        }
+        if (items.isNotEmpty()) {
+            SectionLabel("Prueba con…")
+            items.chunked(2).forEachIndexed { row, pair ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    pair.forEachIndexed { col, sg ->
+                        SuggestionCard(sg, Modifier.weight(1f).appear(80 + (row * 2 + col) * 50)) { onPick(sg.prompt) }
+                    }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
         }
-        m.confirms.forEach { c ->
-            FxCard(Modifier.widthIn(max = 340.dp)) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(describeAction(c.action), style = MaterialTheme.typography.bodyMedium)
-                    when (c.status) {
-                        "pending" -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = { onConfirm(c.key, true) }) { Icon(Icons.Filled.Check, null, Modifier.size(16.dp)); Text("Confirmar", Modifier.padding(start = 6.dp)) }
-                            OutlinedButton(onClick = { onConfirm(c.key, false) }) { Text("Cancelar") }
+    }
+}
+
+@Composable
+private fun SuggestionCard(sg: Suggestion, modifier: Modifier, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    FxCard(modifier, onClick = onClick, corner = 18.dp) {
+        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            GlowIcon(sg.icon, size = 38.dp)
+            Text(sg.title, style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+            Text(sg.subtitle, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun BlockedCard(message: String, sleeping: Boolean, onSettings: () -> Unit) {
+    Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
+        FxCard(Modifier.fillMaxWidth().appear(0), corner = 28.dp) {
+            Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                LyriaPortrait(if (sleeping) LyriaMood.Sleeping else LyriaMood.Worried, Modifier.fillMaxWidth().height(170.dp))
+                Text(message, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center)
+                Button(onClick = onSettings) {
+                    Icon(Icons.Filled.Settings, null, Modifier.size(16.dp))
+                    Text("Abrir ajustes", Modifier.padding(start = 6.dp))
+                }
+            }
+        }
+    }
+}
+
+// ───────────────────────────── Mensajes ─────────────────────────────
+
+@Composable
+private fun MessageBubble(
+    m: UiMsg, onOpenWork: (String) -> Unit, onConfirm: (String, Boolean) -> Unit,
+    onRetry: () -> Unit, onCopy: (String) -> Unit,
+) {
+    if (m.role == "user") UserBubble(m) else AssistantMessage(m, onOpenWork, onConfirm, onRetry, onCopy)
+}
+
+@Composable
+private fun UserBubble(m: UiMsg) {
+    val scheme = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
+        Box(
+            Modifier.widthIn(max = 300.dp)
+                .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 6.dp))
+                .background(Brush.linearGradient(listOf(scheme.primary, scheme.primary.copy(alpha = 0.78f))))
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+        ) {
+            SelectionContainer {
+                Text(
+                    (if (m.images > 0) "🖼 ×${m.images}  " else "") + m.text,
+                    color = readableOn(scheme.primary), style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AssistantMessage(
+    m: UiMsg, onOpenWork: (String) -> Unit, onConfirm: (String, Boolean) -> Unit,
+    onRetry: () -> Unit, onCopy: (String) -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val streaming = m.status == MsgStatus.Streaming
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
+        LyriaPortrait(LyriaMood.Idle, round = true, size = 34.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (m.text.isNotBlank() || streaming || m.images > 0) {
+                FxCard(Modifier.widthIn(max = 340.dp), corner = 18.dp) {
+                    Box(Modifier.padding(horizontal = 14.dp, vertical = 11.dp)) {
+                        if (m.text.isBlank()) TypingDots()
+                        else {
+                            val codeBg = scheme.onSurface.copy(alpha = 0.10f)
+                            val rendered = remember(m.text, codeBg) { renderChatMarkdown(m.text, codeBg) }
+                            SelectionContainer { Text(rendered, color = scheme.onSurface, style = MaterialTheme.typography.bodyMedium) }
                         }
-                        "done" -> Text("Hecho", color = scheme.primary, style = MaterialTheme.typography.labelLarge)
-                        "rejected" -> Text("Cancelado", color = scheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
-                        else -> Text("No se pudo completar", color = scheme.error, style = MaterialTheme.typography.labelLarge)
                     }
                 }
             }
+            m.tools.forEach { ToolChip(it) }
+            if (m.cards.isNotEmpty()) LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                items(m.cards, key = { it.id }) { c -> WorkCardItem(c) { onOpenWork(c.id) } }
+            }
+            m.confirms.forEach { c -> ConfirmCard(c, onConfirm) }
+            m.notice?.let { Text(it, color = scheme.error, style = MaterialTheme.typography.labelMedium) }
+            if (m.status == MsgStatus.Error) ErrorCard(m.error ?: "Error", m.retryable, onRetry)
+            if (m.status == MsgStatus.Cancelled) Text("Respuesta detenida", color = scheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+            if (m.status == MsgStatus.Done && m.text.isNotBlank()) {
+                Text(
+                    "Copiar", style = MaterialTheme.typography.labelSmall, color = scheme.primary,
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { onCopy(m.text) }.padding(horizontal = 6.dp, vertical = 4.dp),
+                )
+            }
         }
-        m.notice?.let { Text(it, color = scheme.error, style = MaterialTheme.typography.labelMedium) }
-        if (m.status == MsgStatus.Error) Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(m.error ?: "Error", color = scheme.error, style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f, fill = false))
-            if (m.retryable) TextButton(onClick = onRetry) { Icon(Icons.Filled.Refresh, null, Modifier.size(16.dp)); Text("Reintentar", Modifier.padding(start = 4.dp)) }
-        }
-        if (m.status == MsgStatus.Cancelled) Text("Respuesta detenida", color = scheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
     }
 }
+
+@Composable
+private fun TypingDots() {
+    val color = MaterialTheme.colorScheme.primary
+    val transition = rememberInfiniteTransition(label = "escribiendo")
+    Row(Modifier.padding(vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+        repeat(3) { i ->
+            val a by transition.animateFloat(
+                initialValue = 0.25f, targetValue = 1f,
+                animationSpec = infiniteRepeatable(tween(durationMillis = 600, delayMillis = i * 160), RepeatMode.Reverse),
+                label = "punto$i",
+            )
+            Box(Modifier.size(7.dp).graphicsLayer { alpha = a }.background(color, CircleShape))
+        }
+    }
+}
+
+@Composable
+private fun ToolChip(text: String) {
+    val scheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(50)
+    Row(
+        Modifier.clip(shape).background(scheme.primary.copy(alpha = 0.12f)).border(1.dp, scheme.primary.copy(alpha = 0.3f), shape)
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(Icons.Filled.Check, null, Modifier.size(12.dp), tint = scheme.primary)
+        Text(text, style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun WorkCardItem(c: AiCard, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(16.dp)
+    Box(
+        Modifier.width(116.dp).height(168.dp).clip(shape)
+            .border(1.dp, Brush.linearGradient(listOf(scheme.primary.copy(alpha = 0.55f), scheme.primary.copy(alpha = 0.08f))), shape)
+            .clickable(onClick = onClick),
+    ) {
+        AsyncImage(AssetUrls.resolve(c.cover), c.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color(0xCC000000))))
+        Text(
+            c.title, Modifier.align(Alignment.BottomStart).padding(8.dp),
+            color = Color.White, style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun ConfirmCard(c: ConfirmItem, onConfirm: (String, Boolean) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val icon = when (c.action.type) {
+        "set_favorite" -> Icons.Filled.Favorite
+        "set_reading_status" -> Icons.Filled.Check
+        "open_work", "open_chapter" -> Icons.Filled.PlayArrow
+        else -> Icons.Filled.Star
+    }
+    FxCard(Modifier.widthIn(max = 340.dp), corner = 18.dp) {
+        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                GlowIcon(icon, size = 38.dp)
+                Column(Modifier.weight(1f)) {
+                    Text("Confirmación", style = MaterialTheme.typography.labelSmall, color = scheme.primary)
+                    Text(describeAction(c.action), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurface)
+                }
+            }
+            when (c.status) {
+                "pending" -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { onConfirm(c.key, true) }, modifier = Modifier.weight(1f)) {
+                        Icon(Icons.Filled.Check, null, Modifier.size(16.dp)); Text("Confirmar", Modifier.padding(start = 6.dp))
+                    }
+                    OutlinedButton(onClick = { onConfirm(c.key, false) }, modifier = Modifier.weight(1f)) { Text("Cancelar") }
+                }
+                "done" -> StatusLine(Icons.Filled.Check, "Hecho", scheme.primary)
+                "rejected" -> StatusLine(Icons.Filled.Close, "Cancelado", scheme.onSurfaceVariant)
+                else -> StatusLine(Icons.Filled.Warning, "No se pudo completar", scheme.error)
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatusLine(icon: ImageVector, text: String, color: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Icon(icon, null, Modifier.size(16.dp), tint = color)
+        Text(text, style = MaterialTheme.typography.labelLarge, color = color)
+    }
+}
+
+@Composable
+private fun ErrorCard(message: String, retryable: Boolean, onRetry: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    FxCard(Modifier.widthIn(max = 340.dp), accent = scheme.error, corner = 16.dp) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Icon(Icons.Filled.Warning, null, Modifier.size(20.dp), tint = scheme.error)
+                Text(message, style = MaterialTheme.typography.bodySmall, color = scheme.onSurface, modifier = Modifier.weight(1f))
+            }
+            if (retryable) TextButton(onClick = onRetry, modifier = Modifier.align(Alignment.End)) {
+                Icon(Icons.Filled.Refresh, null, Modifier.size(16.dp)); Text("Reintentar", Modifier.padding(start = 4.dp))
+            }
+        }
+    }
+}
+
+// ───────────────────────────── Entrada ─────────────────────────────
+
+@Composable
+private fun ChatInput(
+    input: String, onInput: (String) -> Unit, limit: Int, busy: Boolean, canAttach: Boolean,
+    attachments: List<AiImage>, onRemoveAttachment: (Int) -> Unit,
+    onAttach: () -> Unit, onSend: () -> Unit, onStop: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val canSend = input.isNotBlank() || attachments.isNotEmpty()
+    val active = busy || canSend
+    val shape = RoundedCornerShape(28.dp)
+    Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (attachments.isNotEmpty()) LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(attachments.size) { i ->
+                Box {
+                    attachments[i].preview?.let { Image(it.asImageBitmap(), null, Modifier.size(64.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop) }
+                    IconButton(
+                        onClick = { onRemoveAttachment(i) },
+                        modifier = Modifier.align(Alignment.TopEnd).size(22.dp).background(scheme.surface.copy(alpha = 0.85f), CircleShape),
+                    ) { Icon(Icons.Filled.Close, "Quitar", Modifier.size(14.dp)) }
+                }
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth().clip(shape).background(scheme.surface)
+                .border(1.dp, Brush.linearGradient(listOf(scheme.primary.copy(alpha = 0.5f), scheme.primary.copy(alpha = 0.1f))), shape)
+                .padding(start = 4.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            if (canAttach) IconButton(onClick = onAttach, enabled = !busy, modifier = Modifier.size(48.dp)) {
+                Icon(Icons.Filled.Add, contentDescription = "Adjuntar imagen", tint = scheme.primary)
+            }
+            TextField(
+                value = input, onValueChange = { if (it.length <= limit) onInput(it) },
+                placeholder = { Text("Escribe a Lyria…") }, modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(22.dp), maxLines = 5,
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent, disabledContainerColor = Color.Transparent,
+                    focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, disabledIndicatorColor = Color.Transparent,
+                    cursorColor = scheme.primary,
+                ),
+            )
+            Box(
+                Modifier.padding(bottom = 4.dp).size(44.dp).clip(CircleShape)
+                    .background(if (active) Brush.linearGradient(listOf(scheme.primary, scheme.primary.copy(alpha = 0.75f))) else SolidColor(scheme.surfaceVariant))
+                    .clickable(enabled = active, role = Role.Button, onClick = if (busy) onStop else onSend),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    if (busy) Icons.Filled.Close else Icons.AutoMirrored.Filled.Send,
+                    contentDescription = if (busy) "Detener" else "Enviar",
+                    tint = if (active) readableOn(scheme.primary) else scheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+        if (input.length > limit * 8 / 10) {
+            Text("${input.length}/$limit", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant, modifier = Modifier.align(Alignment.End))
+        } else if (input.isEmpty() && attachments.isEmpty()) {
+            Text(
+                "Lyria puede equivocarse. Verifica lo importante.",
+                style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant.copy(alpha = 0.7f),
+                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+// ───────────────────────────── Historial ─────────────────────────────
 
 @Composable
 private fun HistoryDialog(vm: AiChatViewModel, onClose: () -> Unit) {
     val list by vm.conversations.collectAsStateWithLifecycle()
     var renaming by remember { mutableStateOf<AiConversationSummary?>(null) }
     var title by remember { mutableStateOf("") }
+    val scheme = MaterialTheme.colorScheme
     LyriaDialog(
         onDismiss = onClose, icon = Icons.Filled.Menu, title = "Conversaciones",
         actions = { TextButton(onClick = onClose) { Text("Cerrar") } },
     ) {
+        val items = list
         when {
-            list == null -> CircularProgressIndicator()
-            list!!.isEmpty() -> Text("Aún no tienes conversaciones guardadas.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            else -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                list!!.forEach { c ->
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { vm.openConversation(c.id); onClose() }.padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(c.title.ifBlank { "Conversación" }, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        IconButton(onClick = { renaming = c; title = c.title }) { Icon(Icons.Filled.Edit, "Renombrar", Modifier.size(18.dp)) }
-                        IconButton(onClick = { vm.deleteConversation(c.id) }) { Icon(Icons.Filled.Delete, "Eliminar", Modifier.size(18.dp)) }
+            items == null -> CircularProgressIndicator()
+            items.isEmpty() -> Text("Aún no tienes conversaciones guardadas.", color = scheme.onSurfaceVariant)
+            else -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items.forEach { c ->
+                    FxCard(Modifier.fillMaxWidth(), onClick = { vm.openConversation(c.id); onClose() }, corner = 14.dp) {
+                        Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(c.title.ifBlank { "Conversación" }, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                c.updatedAt?.takeIf { it.length >= 10 }?.let { Text(it.take(10), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant) }
+                            }
+                            IconButton(onClick = { renaming = c; title = c.title }) { Icon(Icons.Filled.Edit, "Renombrar", Modifier.size(18.dp)) }
+                            IconButton(onClick = { vm.deleteConversation(c.id) }) { Icon(Icons.Filled.Delete, "Eliminar", Modifier.size(18.dp)) }
+                        }
                     }
                 }
             }

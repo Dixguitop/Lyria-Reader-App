@@ -1,108 +1,105 @@
 package com.lyria.reader.ai
 
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.lyria.reader.R
 import com.lyria.reader.core.datastore.SettingsStore
-import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
+import com.lyria.reader.ui.common.DraggableFab
+import com.lyria.reader.ui.common.drawSakura
 
 /**
- * Botón flotante de Lyria AI: se arrastra, recuerda su posición (fracción del área, así respeta cualquier pantalla),
- * respeta el tamaño elegido en ajustes y no sale de los márgenes. Un toque abre el chat.
- * [bottomInset]/[topInset] dejan libres la barra inferior y la superior de la app.
+ * Botón flotante de Lyria AI (mismo look que LyriaFab.jsx de la web): avatar con anillo y halo del color del tema,
+ * pétalos de sakura y punto de estado. Se arrastra, recuerda su posición y un toque abre el chat.
+ * [topInset]/[bottomInset] son el alto extra de la barra superior/inferior de la app (las barras del sistema se suman solas).
  */
 @Composable
 fun AiFab(
     settings: SettingsStore, sizeKey: String, animated: Boolean,
-    topInset: androidx.compose.ui.unit.Dp, bottomInset: androidx.compose.ui.unit.Dp, onClick: () -> Unit,
+    topInset: Dp, bottomInset: Dp, onClick: () -> Unit,
 ) {
-    val sizeDp = when (sizeKey) { "sm" -> 46.dp; "lg" -> 68.dp; else -> 56.dp }
-    val scope = rememberCoroutineScope()
-    val savedX by settings.aiFabX.collectAsState(initial = null)
-    val savedY by settings.aiFabY.collectAsState(initial = null)
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val density = LocalDensity.current
-        val sizePx = with(density) { sizeDp.toPx() }
-        val margin = with(density) { 12.dp.toPx() }
-        val minX = margin; val maxX = (with(density) { maxWidth.toPx() } - sizePx - margin).coerceAtLeast(minX)
-        val minY = with(density) { topInset.toPx() } + margin
-        val maxY = (with(density) { (maxHeight - bottomInset).toPx() } - sizePx - margin).coerceAtLeast(minY)
-        // Posición por defecto: abajo a la derecha.
-        var x by mutableFloatStateOf(Float.NaN)
-        var y by mutableFloatStateOf(Float.NaN)
-        LaunchedEffect(savedX, savedY, maxX, maxY) {
-            x = (savedX?.let { minX + it * (maxX - minX) } ?: maxX).coerceIn(minX, maxX)
-            y = (savedY?.let { minY + it * (maxY - minY) } ?: maxY).coerceIn(minY, maxY)
-        }
-        if (!x.isNaN() && !y.isNaN()) {
-            val pulse by rememberInfiniteTransition(label = "pulso").animateFloat(
-                1f, if (animated) 1.07f else 1f, infiniteRepeatable(tween(1600), RepeatMode.Reverse), label = "escala",
-            )
-            val scheme = MaterialTheme.colorScheme
+    val sizeDp = when (sizeKey) { "sm" -> 52.dp; "lg" -> 76.dp; else -> 62.dp }
+    val scheme = MaterialTheme.colorScheme
+    val transition = rememberInfiniteTransition(label = "lyria-fab")
+    val glow by transition.animateFloat(
+        initialValue = 0.75f, targetValue = if (animated) 1f else 0.75f,
+        animationSpec = infiniteRepeatable(tween(1800), RepeatMode.Reverse), label = "halo",
+    )
+    val spin by transition.animateFloat(
+        initialValue = 0f, targetValue = if (animated) 360f else 0f,
+        animationSpec = infiniteRepeatable(tween(18000, easing = LinearEasing)), label = "petalos",
+    )
+
+    DraggableFab(
+        size = sizeDp,
+        savedX = settings.aiFabX,
+        savedY = settings.aiFabY,
+        defaultFx = 1f,
+        defaultFy = 0.78f, // por encima del botón de comunidad y de la barra inferior
+        topReserved = topInset,
+        bottomReserved = bottomInset,
+        label = "Abrir Lyria AI",
+        onSave = { x, y -> settings.setAiFab(x, y) },
+        onTap = onClick,
+    ) {
+        Box(
+            Modifier.fillMaxSize().drawBehind {
+                val d = this.size.minDimension
+                val halo = d * 0.95f
+                drawCircle(
+                    Brush.radialGradient(listOf(scheme.primary.copy(alpha = 0.42f * glow), Color.Transparent), center = center, radius = halo),
+                    radius = halo, center = center,
+                )
+                drawSakura(Offset(d * 0.98f, d * 0.06f), d * 0.17f, scheme.primary.copy(alpha = 0.95f), spin)
+                drawSakura(Offset(d * 0.02f, d * 0.94f), d * 0.13f, scheme.primary.copy(alpha = 0.85f), -spin)
+            },
+            contentAlignment = Alignment.Center,
+        ) {
             Box(
-                Modifier
-                    .offset { IntOffset(x.roundToInt(), y.roundToInt()) }
-                    .size(sizeDp).scale(pulse)
+                Modifier.fillMaxSize()
                     .shadow(12.dp, CircleShape)
                     .clip(CircleShape)
-                    .background(Brush.linearGradient(listOf(scheme.primary, scheme.tertiary)))
-                    .border(2.5.dp, scheme.primary, CircleShape)
-                    .pointerInput(maxX, maxY) {
-                        detectDragGestures(
-                            onDragEnd = {
-                                val fx = if (maxX > minX) (x - minX) / (maxX - minX) else 1f
-                                val fy = if (maxY > minY) (y - minY) / (maxY - minY) else 1f
-                                scope.launch { settings.setAiFab(fx, fy) }
-                            },
-                        ) { change, drag ->
-                            change.consume()
-                            x = (x + drag.x).coerceIn(minX, maxX)
-                            y = (y + drag.y).coerceIn(minY, maxY)
-                        }
-                    }
-                    .pointerInput(Unit) { detectTapGestures(onTap = { onClick() }) },
-                contentAlignment = Alignment.Center,
+                    .background(scheme.surface)
+                    .border(2.5.dp, Brush.sweepGradient(listOf(scheme.primary, scheme.primary.copy(alpha = 0.35f), scheme.primary)), CircleShape)
+                    .padding(3.dp)
+                    .clip(CircleShape),
             ) {
-                androidx.compose.foundation.Image(
-                    androidx.compose.ui.res.painterResource(com.lyria.reader.R.drawable.ly_avatar), contentDescription = "Abrir Lyria AI",
-                    contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize(),
+                Image(
+                    painterResource(R.drawable.ly_avatar), contentDescription = null,
+                    contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
                 )
             }
+            // Punto de estado (como `ly-fab__dot` en la web).
+            Box(
+                Modifier.align(Alignment.BottomEnd).size(sizeDp * 0.24f)
+                    .clip(CircleShape).background(scheme.primary).border(2.dp, scheme.surface, CircleShape),
+            )
         }
     }
 }
