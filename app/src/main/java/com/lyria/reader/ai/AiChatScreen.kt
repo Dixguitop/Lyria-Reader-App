@@ -50,6 +50,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -93,6 +94,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -123,7 +125,13 @@ private val SUGGESTIONS = listOf(
 fun AiChatScreen(nav: AiNav, onBack: () -> Unit, onOpenSettings: () -> Unit, page: String?) {
     val container = LocalContainer.current
     val context = LocalContext.current
-    val vm: AiChatViewModel = viewModel(factory = viewModelFactory { initializer { AiChatViewModel(container) } })
+    // El ViewModel vive en la Activity (no en esta pantalla): al minimizar, la conversación —y la respuesta en curso— se conservan.
+    val owner = remember(context) {
+        var c = context
+        while (c is android.content.ContextWrapper && c !is androidx.activity.ComponentActivity) c = c.baseContext
+        c as? androidx.activity.ComponentActivity
+    } ?: checkNotNull(LocalViewModelStoreOwner.current)
+    val vm: AiChatViewModel = viewModel(viewModelStoreOwner = owner, factory = viewModelFactory { initializer { AiChatViewModel(container) } })
     val consent by container.settingsStore.aiConsent.collectAsStateWithLifecycle(initialValue = false)
     val st by vm.state.collectAsStateWithLifecycle()
     val messages by vm.messages.collectAsStateWithLifecycle()
@@ -192,7 +200,8 @@ fun AiChatScreen(nav: AiNav, onBack: () -> Unit, onOpenSettings: () -> Unit, pag
             onHistory = { vm.loadConversations(); showHistory = true },
             onNew = vm::newChat,
             onSettings = onOpenSettings,
-            onClose = onBack,
+            onMinimize = onBack,
+            onClose = { vm.newChat(); onBack() },   // cerrar = terminar la conversación; minimizar la conserva
         )
 
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -257,7 +266,7 @@ fun AiChatScreen(nav: AiNav, onBack: () -> Unit, onOpenSettings: () -> Unit, pag
 @Composable
 private fun ChatHeader(
     status: String, online: Boolean, mood: LyriaMood,
-    onHistory: () -> Unit, onNew: () -> Unit, onSettings: () -> Unit, onClose: () -> Unit,
+    onHistory: () -> Unit, onNew: () -> Unit, onSettings: () -> Unit, onMinimize: () -> Unit, onClose: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     FxCard(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), corner = 24.dp) {
@@ -280,7 +289,8 @@ private fun ChatHeader(
             HeaderAction(Icons.Filled.Menu, "Historial", onHistory)
             HeaderAction(Icons.Filled.Add, "Nueva conversación", onNew)
             HeaderAction(Icons.Filled.Settings, "Ajustes de Lyria AI", onSettings)
-            HeaderAction(Icons.Filled.Close, "Cerrar", onClose)
+            HeaderAction(Icons.Filled.KeyboardArrowDown, "Minimizar", onMinimize)
+            HeaderAction(Icons.Filled.Close, "Cerrar y terminar la conversación", onClose)
         }
     }
 }
