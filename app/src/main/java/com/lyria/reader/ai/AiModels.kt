@@ -29,6 +29,8 @@ data class AiSettings(
     val visualNotifications: Boolean = true,
     /** sm | md | lg */
     val characterSize: String = "md",
+    /** fast | balanced | deep: cuánto razona el modelo antes de responder (servidor: settings.js). */
+    val thinking: String = "fast",
     val capabilities: Map<String, Boolean> = emptyMap(),
     val provider: AiProviderSettings = AiProviderSettings(),
     val voice: AiVoiceSettings = AiVoiceSettings(),

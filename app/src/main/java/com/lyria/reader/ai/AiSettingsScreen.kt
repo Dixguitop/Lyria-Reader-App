@@ -128,6 +128,20 @@ fun AiSettingsScreen(onBack: () -> Unit, onOpenChat: () -> Unit) {
                 }
             }
 
+            // ── Nivel de pensamiento ──
+            SectionLabel("Nivel de pensamiento")
+            FxCard(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        THINKING_LEVELS.forEach { (id, label, _) ->
+                            FilterChip(selected = s.settings.thinking == id, onClick = { act { repo.setThinking(id) } }, label = { Text(label) })
+                        }
+                    }
+                    Text(THINKING_LEVELS.firstOrNull { it.first == s.settings.thinking }?.third ?: "", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("«Rápido» es el valor por defecto. También puedes cambiarlo desde el chat.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+
             // ── Capacidades ──
             SectionLabel("Capacidades")
             FxCard(Modifier.fillMaxWidth()) {

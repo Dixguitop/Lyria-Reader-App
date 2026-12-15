@@ -42,10 +42,15 @@ object NetworkFactory {
             .create(LyriaApi::class.java)
     }
 
-    /** Cliente de Lyria AI: misma sesión; lectura larga porque el chat responde por SSE y la IA puede tardar. */
+    /**
+     * Cliente de Lyria AI: misma sesión. El chat responde por SSE y el servidor envía un latido cada ~8 s mientras el modelo
+     * piensa, así que 60 s sin NINGÚN byte significa conexión muerta. connectTimeout largo: Render (plan gratis) se duerme
+     * y la primera petición puede tardar ~1 min en despertarlo.
+     */
     fun createAiClient(session: SessionStore): OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(30, TimeUnit.SECONDS)
-        .readTimeout(120, TimeUnit.SECONDS)
+        .connectTimeout(60, TimeUnit.SECONDS)
+        .readTimeout(60, TimeUnit.SECONDS)
+        .retryOnConnectionFailure(true)
         .addInterceptor { chain ->
             val token = session.token()
             chain.proceed(if (token != null) chain.request().newBuilder().header("Authorization", "Bearer $token").build() else chain.request())

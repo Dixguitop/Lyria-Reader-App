@@ -51,6 +51,13 @@ class AiChatViewModel(private val container: AppContainer) : ViewModel() {
     val attachments: StateFlow<List<AiImage>> = _attachments.asStateFlow()
     private val _conversations = MutableStateFlow<List<AiConversationSummary>?>(null)
     val conversations: StateFlow<List<AiConversationSummary>?> = _conversations.asStateFlow()
+    /** Segundos que lleva trabajando la respuesta actual (0 si está libre). */
+    private val _elapsed = MutableStateFlow(0)
+    val elapsed: StateFlow<Int> = _elapsed.asStateFlow()
+    private var tickJob: Job? = null
+    private fun startTicker() { tickJob?.cancel(); _elapsed.value = 0; tickJob = viewModelScope.launch { while (true) { kotlinx.coroutines.delay(1000); _elapsed.value += 1 } } }
+    private fun stopTicker() { tickJob?.cancel(); _elapsed.value = 0 }
+    fun setThinking(level: String) { viewModelScope.launch { repo.setThinking(level).onFailure { _toast.tryEmit(it.message ?: "No se pudo cambiar el nivel.") } } }
     private val _toast = MutableSharedFlow<String>(extraBufferCapacity = 4)
     val toast: SharedFlow<String> = _toast.asSharedFlow()
     private val _spoken = MutableSharedFlow<String>(extraBufferCapacity = 2)
@@ -98,11 +105,12 @@ class AiChatViewModel(private val container: AppContainer) : ViewModel() {
                 UiMsg(ak, "assistant", status = MsgStatus.Streaming)
         }
         _busy.value = true
+        startTicker()
         moodJob?.cancel(); _mood.value = LyriaMood.Thinking
         job = viewModelScope.launch {
             var got = StringBuilder()
             try {
-                repo.chat(msg, conversationId, imgs, currentPage, retry).collect { ev ->
+                repo.chat(msg, conversationId, imgs, currentPage, retry, state.value?.settings?.thinking).collect { ev ->
                     when (ev) {
                         is AiEvent.Meta -> conversationId = ev.conversationId
                         is AiEvent.Visual -> when (ev.state.lowercase()) {
@@ -143,6 +151,7 @@ class AiChatViewModel(private val container: AppContainer) : ViewModel() {
                 throw e
             } finally {
                 _busy.value = false
+                stopTicker()
                 if (_mood.value == LyriaMood.Thinking || _mood.value == LyriaMood.Working) _mood.value = LyriaMood.Idle
                 withContext(kotlinx.coroutines.NonCancellable) { repo.refresh() }
             }

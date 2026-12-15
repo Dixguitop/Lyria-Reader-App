@@ -24,6 +24,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
+import java.net.SocketTimeoutException
 
 /**
  * Cliente HTTP de Lyria AI. Se usa OkHttp directo (y no Retrofit) para conservar el `code` del servidor
@@ -31,7 +32,8 @@ import java.io.IOException
  * (interceptor del cliente). Las API keys solo se envían al guardarlas/validarlas y nunca se vuelven a recibir.
  */
 class AiClient(private val http: OkHttpClient, baseUrl: String) {
-    private val base = baseUrl.trimEnd('/') + "/ai"
+    private val root = baseUrl.trimEnd('/')
+    private val base = "$root/ai"
     private val json = NetworkFactory.json
     private val jsonType = "application/json; charset=utf-8".toMediaType()
 
@@ -69,12 +71,25 @@ class AiClient(private val http: OkHttpClient, baseUrl: String) {
 
     fun <T> decode(el: JsonElement, ser: kotlinx.serialization.KSerializer<T>): T = json.decodeFromJsonElement(ser, el)
 
+    /** Despierta el servidor (Render se duerme). Devuelve true si respondió. */
+    private fun wakeServer(): Boolean = try {
+        http.newBuilder().readTimeout(70, java.util.concurrent.TimeUnit.SECONDS).build()
+            .newCall(Request.Builder().url("$root/health").get().build()).execute().use { it.isSuccessful }
+    } catch (e: IOException) { false }
+
     /** Chat con respuestas progresivas (SSE sobre POST). Se cancela al cancelar la colección del flujo. */
     fun chat(body: JsonObject): Flow<AiEvent> = flow {
         val call = http.newCall(request("POST", "/chat", body))
         currentCoroutineContext().job.invokeOnCompletion { call.cancel() }
+        // Si el servidor estaba dormido la conexión falla o tarda: se le despierta y se reintenta UNA vez.
         val resp = try { call.execute() } catch (e: IOException) {
-            emit(AiEvent.Failure("network", "No se pudo conectar con el servidor.", true)); return@flow
+            if (!currentCoroutineContext().job.isActive) return@flow
+            wakeServer()
+            val again = http.newCall(request("POST", "/chat", body))
+            currentCoroutineContext().job.invokeOnCompletion { again.cancel() }
+            try { again.execute() } catch (e2: IOException) {
+                emit(AiEvent.Failure("network", "No se pudo conectar con el servidor. Revisa tu conexión.", true)); return@flow
+            }
         }
         resp.use { r ->
             if (!r.isSuccessful) {
@@ -83,19 +98,32 @@ class AiClient(private val http: OkHttpClient, baseUrl: String) {
             }
             val source = r.body?.source() ?: return@flow
             var event = ""
+            var finished = false
             val data = StringBuilder()
             try {
                 while (true) {
                     val line = source.readUtf8Line() ?: break
                     when {
+                        line.startsWith(":") -> Unit // latido del servidor (": ping"): solo mantiene viva la conexión
                         line.startsWith("event:") -> event = line.substring(6).trim()
                         line.startsWith("data:") -> { if (data.isNotEmpty()) data.append('\n'); data.append(line.substring(5).trimStart()) }
-                        line.isEmpty() -> { if (event.isNotEmpty() || data.isNotEmpty()) parseEvent(event, data.toString())?.let { emit(it) }; event = ""; data.clear() }
+                        line.isEmpty() -> {
+                            if (event.isNotEmpty() || data.isNotEmpty()) parseEvent(event, data.toString())?.let {
+                                if (it is AiEvent.Done || it is AiEvent.Failure) finished = true
+                                emit(it)
+                            }
+                            event = ""; data.clear()
+                        }
                     }
                 }
             } catch (e: IOException) {
-                if (currentCoroutineContext().job.isActive) emit(AiEvent.Failure("network", "Se interrumpió la conexión.", true))
+                if (currentCoroutineContext().job.isActive) {
+                    val msg = if (e is SocketTimeoutException) "El servidor no responde. Puede estar despertando: reintenta en unos segundos." else "Se interrumpió la conexión."
+                    emit(AiEvent.Failure("network", msg, true)); finished = true
+                }
             }
+            // El stream se cerró sin «done»/«error» (servidor reiniciado o red cortada): antes quedaba una respuesta vacía marcada como hecha.
+            if (!finished && currentCoroutineContext().job.isActive) emit(AiEvent.Failure("network", "Se interrumpió la conexión.", true))
         }
     }.flowOn(Dispatchers.IO)
 

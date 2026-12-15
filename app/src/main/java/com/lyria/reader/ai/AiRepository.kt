@@ -67,6 +67,7 @@ class AiRepository(
     suspend fun setSwitch(key: String, value: Boolean) = updateSettings(AiClient.obj { put(key, value) })
     suspend fun setCapability(key: String, value: Boolean) = updateSettings(AiClient.obj { putJsonObject("capabilities") { put(key, value) } })
     suspend fun setCharacterSize(size: String) = updateSettings(AiClient.obj { put("characterSize", size) })
+    suspend fun setThinking(level: String) = updateSettings(AiClient.obj { put("thinking", level) })
     suspend fun setConfirmAll(value: Boolean) = updateSettings(AiClient.obj { putJsonObject("permissions") { put("confirmLowRisk", value) } })
     suspend fun setVoiceRate(rate: Double) = updateSettings(AiClient.obj { putJsonObject("voice") { put("rate", rate) } })
     suspend fun acceptImageNotice() = updateSettings(AiClient.obj { putJsonObject("privacy") { put("imageNoticeAccepted", true) } })
@@ -147,11 +148,12 @@ class AiRepository(
 
     // ── Chat ──
     fun chat(
-        text: String, conversationId: String?, images: List<AiImage>, page: String?, retry: Boolean,
+        text: String, conversationId: String?, images: List<AiImage>, page: String?, retry: Boolean, thinking: String? = null,
     ): Flow<AiEvent> = client.chat(AiClient.obj {
         put("text", text)
         if (conversationId != null) put("conversationId", conversationId)
         if (retry) put("retry", true)
+        if (thinking != null) put("thinking", thinking)
         if (images.isNotEmpty()) put("images", AiClient.images(images))
         if (page != null) putJsonObject("clientContext") { put("page", page) }
     })

@@ -50,6 +50,9 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -127,6 +130,7 @@ fun AiChatScreen(nav: AiNav, onBack: () -> Unit, onOpenSettings: () -> Unit, pag
     val busy by vm.busy.collectAsStateWithLifecycle()
     val mood by vm.mood.collectAsStateWithLifecycle()
     val special by vm.special.collectAsStateWithLifecycle()
+    val elapsed by vm.elapsed.collectAsStateWithLifecycle()
     val attachments by vm.attachments.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -172,8 +176,8 @@ fun AiChatScreen(nav: AiNav, onBack: () -> Unit, onOpenSettings: () -> Unit, pag
         else -> null
     }
     val status = when {
-        busy && mood == LyriaMood.Working -> "Trabajando…"
-        busy && mood == LyriaMood.Thinking -> "Pensando…"
+        busy && mood == LyriaMood.Working -> "Trabajando…" + (if (elapsed >= 4) " $elapsed s" else "")
+        busy && mood == LyriaMood.Thinking -> "Pensando…" + (if (elapsed >= 4) " $elapsed s" else "")
         busy -> "Escribiendo…"
         s == null -> "Cargando…"
         !s.active.connected -> "Sin conexión con la IA"
@@ -225,6 +229,7 @@ fun AiChatScreen(nav: AiNav, onBack: () -> Unit, onOpenSettings: () -> Unit, pag
                 canAttach = s.can("attach"), attachments = attachments, onRemoveAttachment = vm::removeAttachment,
                 onAttach = { if (s.settings.privacy.imageNoticeAccepted) picker.launch("image/*") else noticeForImages = true },
                 onSend = { vm.send(input); input = "" }, onStop = vm::cancel,
+                thinking = s.settings.thinking, onThinking = vm::setThinking, elapsed = elapsed,
             )
         }
     }
@@ -531,6 +536,7 @@ private fun ChatInput(
     input: String, onInput: (String) -> Unit, limit: Int, busy: Boolean, canAttach: Boolean,
     attachments: List<AiImage>, onRemoveAttachment: (Int) -> Unit,
     onAttach: () -> Unit, onSend: () -> Unit, onStop: () -> Unit,
+    thinking: String, onThinking: (String) -> Unit, elapsed: Int,
 ) {
     val scheme = MaterialTheme.colorScheme
     val canSend = input.isNotBlank() || attachments.isNotEmpty()
@@ -547,6 +553,10 @@ private fun ChatInput(
                     ) { Icon(Icons.Filled.Close, "Quitar", Modifier.size(14.dp)) }
                 }
             }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+            ThinkingChip(thinking, enabled = !busy, onPick = onThinking)
+            if (busy && elapsed >= 4) Text("${thinkingLabel(thinking)} · $elapsed s", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
         }
         Row(
             Modifier.fillMaxWidth().clip(shape).background(scheme.surface)
@@ -589,6 +599,47 @@ private fun ChatInput(
                 style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant.copy(alpha = 0.7f),
                 textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
             )
+        }
+    }
+}
+
+// ───────────────────────────── Nivel de pensamiento ─────────────────────────────
+
+/** id, etiqueta, descripción. El servidor traduce cada nivel al ajuste de su modelo. */
+internal val THINKING_LEVELS = listOf(
+    Triple("fast", "Rápido", "Responde enseguida. Ideal para el día a día."),
+    Triple("balanced", "Equilibrado", "Piensa un poco antes de responder."),
+    Triple("deep", "Profundo", "Se toma su tiempo para razonar. Puede tardar más de un minuto."),
+)
+internal fun thinkingLabel(id: String) = THINKING_LEVELS.firstOrNull { it.first == id }?.second ?: "Rápido"
+
+@Composable
+private fun ThinkingChip(value: String, enabled: Boolean, onPick: (String) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    var open by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(50)
+    Box {
+        Row(
+            Modifier.clip(shape).background(scheme.primary.copy(alpha = 0.12f)).border(1.dp, scheme.primary.copy(alpha = if (enabled) 0.45f else 0.2f), shape)
+                .clickable(enabled = enabled) { open = true }.padding(horizontal = 10.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            Icon(Icons.Filled.Star, null, Modifier.size(13.dp), tint = scheme.primary)
+            Text(thinkingLabel(value), style = MaterialTheme.typography.labelMedium, color = scheme.onSurface)
+            Icon(Icons.Filled.KeyboardArrowUp, null, Modifier.size(14.dp), tint = scheme.onSurfaceVariant)
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            THINKING_LEVELS.forEach { (id, label, desc) ->
+                DropdownMenuItem(
+                    onClick = { open = false; if (id != value) onPick(id) },
+                    text = {
+                        Column {
+                            Text(label + if (id == value) "  ✓" else "", style = MaterialTheme.typography.titleSmall, color = if (id == value) scheme.primary else scheme.onSurface)
+                            Text(desc, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, modifier = Modifier.widthIn(max = 240.dp))
+                        }
+                    },
+                )
+            }
         }
     }
 }
