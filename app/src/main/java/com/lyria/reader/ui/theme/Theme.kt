@@ -94,6 +94,14 @@ fun LyriaTheme(appearance: AppAppearance = AppAppearance(), content: @Composable
             onSurface = p.text,
             surfaceVariant = p.surface2,
             onSurfaceVariant = p.muted,
+            // Contenedores de superficie: la NavigationBar y chips los usan; sin esto no siguen el preset.
+            surfaceContainerLowest = p.bg,
+            surfaceContainerLow = p.surface,
+            surfaceContainer = p.surface,
+            surfaceContainerHigh = p.surface2,
+            surfaceContainerHighest = p.surface2,
+            outline = p.muted.copy(alpha = 0.45f),
+            outlineVariant = p.muted.copy(alpha = 0.25f),
             error = Color(0xFFFF6B6B),
         )
     } else {
@@ -109,6 +117,13 @@ fun LyriaTheme(appearance: AppAppearance = AppAppearance(), content: @Composable
             onSurface = p.text,
             surfaceVariant = p.surface2,
             onSurfaceVariant = p.muted,
+            surfaceContainerLowest = p.bg,
+            surfaceContainerLow = p.surface,
+            surfaceContainer = p.surface,
+            surfaceContainerHigh = p.surface2,
+            surfaceContainerHighest = p.surface2,
+            outline = p.muted.copy(alpha = 0.4f),
+            outlineVariant = p.muted.copy(alpha = 0.22f),
             error = Color(0xFFB00020),
         )
     }

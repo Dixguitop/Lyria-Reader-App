@@ -91,7 +91,7 @@ fun SocialFab(
                 Modifier
                     .offset { IntOffset(x.roundToInt(), y.roundToInt()) }
                     .size(sizeDp)
-                    .shadow(8.dp, CircleShape)
+                    .shadow(12.dp, CircleShape)
                     .clip(CircleShape)
                     .background(scheme.surface)
                     .border(1.5.dp, scheme.primary.copy(alpha = 0.55f), CircleShape)

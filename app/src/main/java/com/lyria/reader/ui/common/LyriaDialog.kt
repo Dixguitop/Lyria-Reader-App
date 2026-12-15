@@ -6,9 +6,11 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -21,7 +23,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -64,43 +69,64 @@ fun LyriaDialog(
         LaunchedEffect(Unit) { shown = true }
         val t by animateFloatAsState(if (shown) 1f else 0f, spring(dampingRatio = 0.8f, stiffness = 380f), label = "dialog")
         val accent = MaterialTheme.colorScheme.primary
-        Box(Modifier.fillMaxSize().systemBarsPadding().imePadding().padding(horizontal = 20.dp, vertical = 24.dp), contentAlignment = Alignment.Center) {
+        BoxWithConstraints(
+            Modifier.fillMaxSize().systemBarsPadding().imePadding().padding(horizontal = 20.dp, vertical = 24.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            // Máximo ~82% de la altura útil: cabecera y acciones fijas; solo el medio hace scroll.
+            val maxDialogH = maxHeight * 0.82f
             Surface(
-                // Limita altura para que acciones/cerrar no queden fuera de la zona visible en pantallas altas.
-                modifier = modifier.widthIn(max = 460.dp).fillMaxWidth().heightIn(max = 640.dp)
+                modifier = modifier
+                    .widthIn(max = 460.dp)
+                    .fillMaxWidth()
+                    .heightIn(max = maxDialogH)
                     .graphicsLayer { alpha = t.coerceIn(0f, 1f); scaleX = 0.9f + 0.1f * t; scaleY = 0.9f + 0.1f * t },
                 shape = RoundedCornerShape(28.dp),
                 color = MaterialTheme.colorScheme.surface,
                 tonalElevation = 6.dp,
                 border = BorderStroke(1.dp, Brush.linearGradient(listOf(accent.copy(alpha = 0.6f), accent.copy(alpha = 0.1f)))),
             ) {
-                Column {
+                // heightIn en la Column da cota superior para que weight(1f) recorte el scroll y no empuje "Cerrar".
+                Column(Modifier.fillMaxWidth().heightIn(max = maxDialogH)) {
                     Row(
                         Modifier.fillMaxWidth()
                             .background(Brush.verticalGradient(listOf(accent.copy(alpha = 0.26f), androidx.compose.ui.graphics.Color.Transparent)))
-                            .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 12.dp),
+                            .padding(start = 20.dp, end = 8.dp, top = 16.dp, bottom = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         GlowIcon(icon, size = 48.dp)
                         Column(Modifier.weight(1f)) {
                             Text(title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
                             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
+                        // Cerrar siempre visible arriba (además de las acciones inferiores).
+                        IconButton(onClick = onDismiss) {
+                            Icon(
+                                Icons.Filled.Close,
+                                contentDescription = "Cerrar",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                     Column(
-                        Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 4.dp),
+                        Modifier
+                            .weight(1f, fill = true)
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 20.dp, vertical = 4.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         content = content,
                     )
                     if (actions != null) {
                         Row(
-                            Modifier.fillMaxWidth().padding(16.dp),
+                            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
                             horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
                             verticalAlignment = Alignment.CenterVertically,
                             content = actions,
                         )
-                    } else androidx.compose.foundation.layout.Spacer(Modifier.padding(8.dp))
+                    } else {
+                        androidx.compose.foundation.layout.Spacer(Modifier.padding(8.dp))
+                    }
                 }
             }
         }

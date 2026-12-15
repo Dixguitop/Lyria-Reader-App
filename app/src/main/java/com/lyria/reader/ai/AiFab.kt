@@ -78,7 +78,7 @@ fun AiFab(
                 Modifier
                     .offset { IntOffset(x.roundToInt(), y.roundToInt()) }
                     .size(sizeDp).scale(pulse)
-                    .shadow(8.dp, CircleShape)
+                    .shadow(12.dp, CircleShape)
                     .clip(CircleShape)
                     .background(Brush.linearGradient(listOf(scheme.primary, scheme.tertiary)))
                     .border(2.5.dp, scheme.primary, CircleShape)

@@ -30,6 +30,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -104,6 +105,8 @@ private fun MainScaffold() {
         com.lyria.reader.ui.common.LocalOpenDownloads provides { nav.navigate(Routes.DOWNLOADS) { launchSingleTop = true } },
     ) {
     Box(Modifier.fillMaxSize()) {
+        // zIndex bajo: la capa de FABs (20) y el drawer (30) deben pintar encima.
+        Box(Modifier.fillMaxSize().zIndex(0f)) {
         Scaffold(
             topBar = {
                 if (showBar) {
@@ -130,8 +133,10 @@ private fun MainScaffold() {
                 if (showBar) {
                     val scheme = MaterialTheme.colorScheme
                     NavigationBar(
-                        containerColor = scheme.surfaceContainer,
+                        // surface del preset (no el default Material de surfaceContainer sin mapear)
+                        containerColor = scheme.surface,
                         contentColor = scheme.onSurface,
+                        tonalElevation = 0.dp,
                     ) {
                         TopLevel.entries.forEach { item ->
                             NavigationBarItem(
@@ -148,7 +153,7 @@ private fun MainScaffold() {
                                 colors = androidx.compose.material3.NavigationBarItemDefaults.colors(
                                     selectedIconColor = scheme.primary,
                                     selectedTextColor = scheme.primary,
-                                    indicatorColor = scheme.primary.copy(alpha = 0.18f),
+                                    indicatorColor = scheme.primary.copy(alpha = 0.22f),
                                     unselectedIconColor = scheme.onSurfaceVariant,
                                     unselectedTextColor = scheme.onSurfaceVariant,
                                 ),
@@ -266,57 +271,67 @@ private fun MainScaffold() {
                 }
             }
         }
+        } // fin capa Scaffold (zIndex 0)
 
         val aiState by container.aiRepository.state.collectAsStateWithLifecycle()
         val aiConsent by container.settingsStore.aiConsent.collectAsStateWithLifecycle(initialValue = false)
-        val fabHidden = current == null || current == Routes.LYRIA_CHAT || current == Routes.LYRIA_AI || current?.startsWith("reader/") == true
+        // Solo se ocultan en chat de Lyria y en el lector a pantalla completa.
+        val fabHidden = current == Routes.LYRIA_CHAT || current == Routes.LYRIA_AI || (current?.startsWith("reader/") == true)
         val topInset = if (showBar) 64.dp else 0.dp
         val bottomInset = if (showBar) 80.dp else 0.dp
         var socialOpen by remember { mutableStateOf(false) }
 
-        // FAB de comunidad (siempre visible fuera del lector/chat), arrastrable.
+        // Capa por encima del Scaffold/NavigationBar (elevación Material puede tapar hermanos sin zIndex).
+        // SideDrawer va después con zIndex mayor para quedar por encima cuando está abierto.
         if (!fabHidden) {
-            SocialFab(
-                settings = container.settingsStore,
-                topInset = topInset,
-                bottomInset = bottomInset,
-                onOpen = { socialOpen = true },
-            )
+            Box(Modifier.fillMaxSize().zIndex(20f)) {
+                SocialFab(
+                    settings = container.settingsStore,
+                    topInset = topInset,
+                    bottomInset = bottomInset,
+                    onOpen = { socialOpen = true },
+                )
+                val ai = aiState
+                // Visible en pestañas principales y detalle; si no hay ajustes del servidor usa valores por defecto.
+                // Sin exigir login ni flags remotos para que el botón no "desaparezca".
+                com.lyria.reader.ai.AiFab(
+                    settings = container.settingsStore,
+                    sizeKey = ai?.settings?.characterSize ?: "md",
+                    animated = ai?.settings?.animations ?: true,
+                    topInset = topInset,
+                    bottomInset = bottomInset,
+                    onClick = {
+                        when {
+                            aiConsent -> nav.navigate(Routes.LYRIA_CHAT) { launchSingleTop = true }
+                            else -> nav.navigate(Routes.LYRIA_AI) { launchSingleTop = true }
+                        }
+                    },
+                )
+            }
         }
         if (socialOpen) {
             SocialSheet(onDismiss = { socialOpen = false })
         }
 
-        // FAB de Lyria AI: respeta ajustes del servidor; si hay consentimiento abre el chat, si no va a ajustes.
-        val ai = aiState
-        val showAiFab = !fabHidden && ai != null && ai.settings.enabled && ai.settings.fabVisible && (user != null)
-        if (showAiFab) {
-            com.lyria.reader.ai.AiFab(
-                settings = container.settingsStore, sizeKey = ai!!.settings.characterSize, animated = ai.settings.animations,
-                topInset = topInset, bottomInset = bottomInset,
-                onClick = {
-                    if (aiConsent) nav.navigate(Routes.LYRIA_CHAT) { launchSingleTop = true }
-                    else nav.navigate(Routes.LYRIA_AI) { launchSingleTop = true }
+        Box(Modifier.zIndex(30f)) {
+            SideDrawer(
+                open = drawerOpen,
+                user = user,
+                onClose = { drawerOpen = false },
+                onOpenProfile = {
+                    nav.navigate(TopLevel.Profile.route) {
+                        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                },
+                onNavigate = { route ->
+                    nav.navigate(route) {
+                        launchSingleTop = true
+                    }
                 },
             )
         }
-        SideDrawer(
-            open = drawerOpen,
-            user = user,
-            onClose = { drawerOpen = false },
-            onOpenProfile = {
-                nav.navigate(TopLevel.Profile.route) {
-                    popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                    launchSingleTop = true
-                    restoreState = true
-                }
-            },
-            onNavigate = { route ->
-                nav.navigate(route) {
-                    launchSingleTop = true
-                }
-            },
-        )
     }
     }
 }
