@@ -29,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import com.lyria.reader.ui.common.appear
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -88,7 +89,7 @@ fun HomeScreen(onOpenWork: (String) -> Unit, onOpenChapter: (mangaId: String, ch
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         items(s.data, key = { it.id }) { work ->
-                            CoverCard(work.title, work.cover, onClick = { onOpenWork(work.id) }, modifier = Modifier.width(120.dp))
+                            CoverCard(work.title, work.cover, onClick = { onOpenWork(work.id) }, modifier = Modifier.width(120.dp).appear())
                         }
                     }
                     is UiState.Failed -> Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {

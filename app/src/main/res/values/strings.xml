@@ -468,4 +468,6 @@
     <string name="dl_recover_none">No se encontró nada nuevo que recuperar.</string>
     <string name="detail_more">Ver más</string>
     <string name="detail_less">Ver menos</string>
+    <string name="reader_prev_short">Anterior</string>
+    <string name="reader_next_short">Siguiente</string>
 </resources>

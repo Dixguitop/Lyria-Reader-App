@@ -30,6 +30,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -232,15 +236,25 @@ private fun ReaderBody(
 
         AnimatedVisibility(visible = controls, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter)) {
             Surface(color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f), modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(horizontal = 8.dp, vertical = 4.dp)) {
+                Column(Modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     LinearProgressIndicator(progress = { percent / 100f }, modifier = Modifier.fillMaxWidth())
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                        TextButton(onClick = { data.neighbors.previous?.let(openChapter) }, enabled = data.neighbors.previous != null) {
-                            Text(stringResource(R.string.reader_prev))
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        val prevOn = data.neighbors.previous != null
+                        val nextOn = data.neighbors.next != null
+                        androidx.compose.material3.FilledTonalButton(
+                            onClick = { data.neighbors.previous?.let(openChapter) }, enabled = prevOn,
+                            modifier = Modifier.weight(1f).height(52.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                        ) {
+                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, null, Modifier.size(26.dp))
+                            Text(stringResource(R.string.reader_prev_short), style = MaterialTheme.typography.labelLarge)
                         }
-                        Text("$percent %", style = MaterialTheme.typography.labelLarge)
-                        TextButton(onClick = { data.neighbors.next?.let(openChapter) }, enabled = data.neighbors.next != null) {
-                            Text(stringResource(R.string.reader_next))
+                        Text("$percent %", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 12.dp))
+                        androidx.compose.material3.Button(
+                            onClick = { data.neighbors.next?.let(openChapter) }, enabled = nextOn,
+                            modifier = Modifier.weight(1f).height(52.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                        ) {
+                            Text(stringResource(R.string.reader_next_short), style = MaterialTheme.typography.labelLarge)
+                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(26.dp))
                         }
                     }
                 }

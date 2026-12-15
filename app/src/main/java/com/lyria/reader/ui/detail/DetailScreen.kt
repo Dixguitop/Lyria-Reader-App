@@ -200,9 +200,9 @@ private fun WorkContent(
     BackHandler(enabled = selectionMode) { clearSelection() }
 
     removeTarget?.let { id ->
-        androidx.compose.material3.AlertDialog(
+        com.lyria.reader.ui.common.LyriaAlert(
             onDismissRequest = { removeTarget = null },
-            title = { Text(stringResource(R.string.dl_confirm_delete_title)) },
+            title = stringResource(R.string.dl_confirm_delete_title),
             text = { Text(stringResource(R.string.dl_confirm_delete_text, work.title, chapters.firstOrNull { it.id == id }?.number.orEmpty())) },
             confirmButton = { androidx.compose.material3.TextButton(onClick = { onDeleteDl(id); removeTarget = null }) { Text(stringResource(R.string.dl_delete)) } },
             dismissButton = { androidx.compose.material3.TextButton(onClick = { removeTarget = null }) { Text(stringResource(R.string.dl_keep)) } },

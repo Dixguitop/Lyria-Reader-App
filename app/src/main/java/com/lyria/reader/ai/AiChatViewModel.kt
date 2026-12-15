@@ -57,6 +57,22 @@ class AiChatViewModel(private val container: AppContainer) : ViewModel() {
     /** Texto final de cada respuesta, para leerlo en voz alta si "Respuestas habladas" está activa. */
     val spoken: SharedFlow<String> = _spoken.asSharedFlow()
 
+    /** Estado visual de Lyria (ilustración). Idle por defecto; thinking/working mientras trabaja; flashes breves del servidor. */
+    private val _mood = MutableStateFlow(LyriaMood.Idle)
+    val mood: StateFlow<LyriaMood> = _mood.asStateFlow()
+    private var moodJob: Job? = null
+    private fun flash(m: LyriaMood, ms: Long = 2600) {
+        moodJob?.cancel()
+        _mood.value = m
+        moodJob = viewModelScope.launch { kotlinx.coroutines.delay(ms); if (!_busy.value) _mood.value = LyriaMood.Idle }
+    }
+
+    /** Aviso a pantalla completa (worried por errores graves) si el usuario tiene activadas las notificaciones visuales. */
+    data class Special(val mood: LyriaMood, val message: String, val retry: Boolean)
+    private val _special = MutableStateFlow<Special?>(null)
+    val special: StateFlow<Special?> = _special.asStateFlow()
+    fun dismissSpecial() { _special.value = null }
+
     var executor: AiActionExecutor? = null
     var currentPage: String? = null
     private var conversationId: String? = null
@@ -82,14 +98,26 @@ class AiChatViewModel(private val container: AppContainer) : ViewModel() {
                 UiMsg(ak, "assistant", status = MsgStatus.Streaming)
         }
         _busy.value = true
+        moodJob?.cancel(); _mood.value = LyriaMood.Thinking
         job = viewModelScope.launch {
             var got = StringBuilder()
             try {
                 repo.chat(msg, conversationId, imgs, currentPage, retry).collect { ev ->
                     when (ev) {
                         is AiEvent.Meta -> conversationId = ev.conversationId
-                        is AiEvent.Delta -> { got.append(ev.text); patch(ak) { it.copy(text = it.text + ev.text) } }
-                        is AiEvent.Tool -> if (ev.status != "running" && !ev.summary.isNullOrBlank()) patch(ak) { it.copy(tools = it.tools + ev.summary) }
+                        is AiEvent.Visual -> when (ev.state.lowercase()) {
+                            "working" -> _mood.value = LyriaMood.Working
+                            "thinking" -> _mood.value = LyriaMood.Thinking
+                            else -> LyriaMood.from(ev.state)?.takeIf { !it.special }?.let { flash(it) }
+                        }
+                        is AiEvent.Delta -> {
+                            if (got.isEmpty() && _mood.value == LyriaMood.Thinking) _mood.value = LyriaMood.Idle
+                            got.append(ev.text); patch(ak) { it.copy(text = it.text + ev.text) }
+                        }
+                        is AiEvent.Tool -> {
+                            _mood.value = if (ev.status == "running") LyriaMood.Working else LyriaMood.Thinking
+                            if (ev.status != "running" && !ev.summary.isNullOrBlank()) patch(ak) { it.copy(tools = it.tools + ev.summary) }
+                        }
                         is AiEvent.Cards -> patch(ak) { m -> m.copy(cards = (m.cards + ev.items).distinctBy { it.id }) }
                         is AiEvent.UiAction -> {
                             if (ev.action.requiresConfirmation) patch(ak) { it.copy(confirms = it.confirms + ConfirmItem(key(), ev.action)) }
@@ -98,7 +126,12 @@ class AiChatViewModel(private val container: AppContainer) : ViewModel() {
                             }
                         }
                         is AiEvent.Done -> patch(ak) { it.copy(status = MsgStatus.Done) }
-                        is AiEvent.Failure -> patch(ak) { it.copy(status = MsgStatus.Error, error = ev.message, retryable = ev.retryable) }
+                        is AiEvent.Failure -> {
+                            patch(ak) { it.copy(status = MsgStatus.Error, error = ev.message, retryable = ev.retryable) }
+                            val grave = ev.code in setOf("network", "auth", "model_unavailable", "no_key")
+                            if (grave && state.value?.settings?.visualNotifications != false) _special.value = Special(LyriaMood.Worried, ev.message, ev.retryable)
+                            else flash(LyriaMood.Apologizing, 4000)
+                        }
                     }
                 }
                 _messages.value.firstOrNull { it.key == ak }?.let { m ->
@@ -110,6 +143,7 @@ class AiChatViewModel(private val container: AppContainer) : ViewModel() {
                 throw e
             } finally {
                 _busy.value = false
+                if (_mood.value == LyriaMood.Thinking || _mood.value == LyriaMood.Working) _mood.value = LyriaMood.Idle
                 withContext(kotlinx.coroutines.NonCancellable) { repo.refresh() }
             }
         }

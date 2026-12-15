@@ -210,9 +210,9 @@ fun DownloadsScreen(onBack: () -> Unit, onOpenWork: (String) -> Unit) {
     }
 
     cardConfirm?.let { (item, isDelete) ->
-        AlertDialog(
+        com.lyria.reader.ui.common.LyriaAlert(
             onDismissRequest = { cardConfirm = null },
-            title = { Text(stringResource(if (isDelete) R.string.dl_confirm_delete_title else R.string.dl_confirm_cancel_title)) },
+            title = stringResource(if (isDelete) R.string.dl_confirm_delete_title else R.string.dl_confirm_cancel_title),
             text = {
                 Text(if (isDelete) stringResource(R.string.dl_confirm_delete_text, item.workTitle, item.chapterNumber) else stringResource(R.string.dl_confirm_cancel_text))
             },
@@ -222,9 +222,9 @@ fun DownloadsScreen(onBack: () -> Unit, onOpenWork: (String) -> Unit) {
     }
     confirm?.let { c ->
         val (t, x) = if (c == Confirm.CancelAll) R.string.dl_confirm_cancel_all_title to R.string.dl_confirm_cancel_all_text else R.string.dl_confirm_clear_title to R.string.dl_confirm_clear_text
-        AlertDialog(
+        com.lyria.reader.ui.common.LyriaAlert(
             onDismissRequest = { confirm = null },
-            title = { Text(stringResource(t)) }, text = { Text(stringResource(x)) },
+            title = stringResource(t), text = { Text(stringResource(x)) },
             confirmButton = {
                 TextButton(onClick = { if (c == Confirm.CancelAll) vm.cancelAll() else vm.clearHistory(); confirm = null }) {
                     Text(stringResource(if (c == Confirm.CancelAll) R.string.dl_cancel_all else R.string.dl_clear_history))

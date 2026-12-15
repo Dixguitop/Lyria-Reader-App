@@ -102,3 +102,19 @@ fun LyriaDialog(
         }
     }
 }
+
+/** Sustituto de `AlertDialog` con el diseño centrado de la app. Mismos nombres de parámetros para migrar sin tocar la lógica. */
+@androidx.compose.runtime.Composable
+fun LyriaAlert(
+    onDismissRequest: () -> Unit,
+    title: String,
+    text: @androidx.compose.runtime.Composable () -> Unit,
+    confirmButton: @androidx.compose.runtime.Composable () -> Unit,
+    dismissButton: (@androidx.compose.runtime.Composable () -> Unit)? = null,
+    icon: androidx.compose.ui.graphics.vector.ImageVector = androidx.compose.material.icons.Icons.Filled.Info,
+) {
+    LyriaDialog(
+        onDismiss = onDismissRequest, icon = icon, title = title,
+        actions = { dismissButton?.invoke(); confirmButton() },
+    ) { text() }
+}

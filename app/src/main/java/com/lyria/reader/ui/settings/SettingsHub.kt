@@ -23,6 +23,7 @@ import com.lyria.reader.ui.downloads.rememberFolderGate
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.lyria.reader.ui.common.appear
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -173,9 +174,9 @@ fun SettingsHub(
         }
     }
     if (confirmChange) {
-        AlertDialog(
+        com.lyria.reader.ui.common.LyriaAlert(
             onDismissRequest = { confirmChange = false },
-            title = { Text(stringResource(R.string.dl_change_title)) },
+            title = stringResource(R.string.dl_change_title),
             text = { Text(stringResource(R.string.dl_change_text)) },
             confirmButton = { TextButton(onClick = { confirmChange = false; gate.pick() }) { Text(stringResource(R.string.dl_set_change)) } },
             dismissButton = { TextButton(onClick = { confirmChange = false }) { Text(stringResource(R.string.dl_keep)) } },
@@ -244,7 +245,7 @@ fun SettingsHub(
 
 @Composable
 private fun SectionCard(title: Int, content: @Composable () -> Unit) {
-    OutlinedCard(Modifier.fillMaxWidth(), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+    com.lyria.reader.ui.common.FxCard(Modifier.fillMaxWidth().then(Modifier.appear())) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(title), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
             content()

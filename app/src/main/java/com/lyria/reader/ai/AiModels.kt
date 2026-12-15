@@ -117,6 +117,7 @@ data class AiAction(
 /** Eventos SSE de POST /ai/chat. */
 sealed interface AiEvent {
     data class Meta(val conversationId: String) : AiEvent
+    data class Visual(val state: String) : AiEvent
     data class Delta(val text: String) : AiEvent
     data class Tool(val name: String, val status: String, val summary: String?) : AiEvent
     data class Cards(val items: List<AiCard>) : AiEvent

@@ -236,7 +236,7 @@ fun OnboardingScreen(settings: SettingsStore, onFinished: () -> Unit) {
                             }
                         }
                         Step.Ai -> {
-                            HeroBadge(Icons.Filled.Face)
+                            com.lyria.reader.ai.LyriaPortrait(com.lyria.reader.ai.LyriaMood.Greeting, Modifier.fillMaxWidth().height(180.dp), floating = true)
                             StepTitle(R.string.ob_ai_title)
                             StepBody(R.string.ob_ai_body)
                             LyriaCard(modifier = Modifier.fillMaxWidth()) {

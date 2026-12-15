@@ -87,6 +87,8 @@ fun AiChatScreen(nav: AiNav, onBack: () -> Unit, onOpenSettings: () -> Unit, pag
     val st by vm.state.collectAsStateWithLifecycle()
     val messages by vm.messages.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
+    val mood by vm.mood.collectAsStateWithLifecycle()
+    val special by vm.special.collectAsStateWithLifecycle()
     val attachments by vm.attachments.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -125,7 +127,7 @@ fun AiChatScreen(nav: AiNav, onBack: () -> Unit, onOpenSettings: () -> Unit, pag
         // Cabecera
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Minimizar") }
-            GlowIcon(Icons.Filled.Star, size = 34.dp)
+            LyriaPortrait(LyriaMood.Idle, round = true, size = 38.dp)
             Column(Modifier.weight(1f).padding(start = 10.dp)) {
                 Text("Lyria AI", style = MaterialTheme.typography.titleMedium)
                 st?.let { Text(it.active.model.ifBlank { "Sin conexión con la IA" }, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
@@ -151,17 +153,18 @@ fun AiChatScreen(nav: AiNav, onBack: () -> Unit, onOpenSettings: () -> Unit, pag
                 CircularProgressIndicator(Modifier.align(Alignment.Center))
             } else if (blocked != null) {
                 Column(Modifier.align(Alignment.Center).padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    GlowIcon(Icons.Filled.Star, size = 56.dp)
+                    LyriaPortrait(if (s?.settings?.enabled == false) LyriaMood.Sleeping else LyriaMood.Worried, Modifier.fillMaxWidth().height(170.dp))
                     Text(blocked, style = MaterialTheme.typography.bodyLarge)
                     Button(onClick = onOpenSettings) { Text("Abrir ajustes") }
                 }
             } else if (messages.isEmpty()) {
                 Column(Modifier.align(Alignment.Center).padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    GlowIcon(Icons.Filled.Star, size = 64.dp)
+                    LyriaPortrait(if (mood == LyriaMood.Idle) LyriaMood.Greeting else mood, floating = st?.settings?.animations == true, size = 190.dp)
                     Text("¿Qué quieres leer hoy?", style = MaterialTheme.typography.titleLarge)
                     Text("Pídeme buscar una obra, abrir un capítulo o gestionar tu biblioteca. Las acciones sobre tu biblioteca siempre te pedirán confirmación.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             } else {
+                Box(Modifier.fillMaxSize()) {
                 LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(messages, key = { it.key }) { m ->
                         MessageBubble(
@@ -170,6 +173,8 @@ fun AiChatScreen(nav: AiNav, onBack: () -> Unit, onOpenSettings: () -> Unit, pag
                             onRetry = vm::retry,
                         )
                     }
+                }
+                if (busy || mood != LyriaMood.Idle) LyriaPortrait(mood, Modifier.align(Alignment.TopEnd).padding(8.dp), floating = st?.settings?.animations == true, size = 84.dp)
                 }
             }
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
@@ -204,6 +209,10 @@ fun AiChatScreen(nav: AiNav, onBack: () -> Unit, onOpenSettings: () -> Unit, pag
         }
     }
 
+    special?.let { sp ->
+        SpecialScreen(sp.mood, "Algo no va bien", sp.message, onClose = vm::dismissSpecial,
+            onRetry = if (sp.retry) ({ vm.dismissSpecial(); vm.retry() }) else null, onSettings = { vm.dismissSpecial(); onOpenSettings() })
+    }
     if (noticeForImages) {
         LyriaDialog(
             onDismiss = { noticeForImages = false }, icon = Icons.Filled.Star, title = "Enviar imágenes",
@@ -224,6 +233,8 @@ private fun MessageBubble(m: UiMsg, onOpenWork: (String) -> Unit, onConfirm: (St
     val mine = m.role == "user"
     Column(Modifier.fillMaxWidth(), horizontalAlignment = if (mine) Alignment.End else Alignment.Start, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (m.text.isNotBlank() || m.status == MsgStatus.Streaming || m.images > 0) {
+          Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (!mine) LyriaPortrait(LyriaMood.Idle, round = true, size = 30.dp)
             Box(
                 Modifier.widthIn(max = 320.dp).clip(RoundedCornerShape(18.dp))
                     .background(if (mine) scheme.primary else scheme.surfaceVariant)
@@ -235,6 +246,7 @@ private fun MessageBubble(m: UiMsg, onOpenWork: (String) -> Unit, onConfirm: (St
                     color = if (mine) scheme.onPrimary else scheme.onSurface, style = MaterialTheme.typography.bodyMedium,
                 )
             }
+          }
         }
         m.tools.forEach { Text("• $it", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant) }
         if (m.cards.isNotEmpty()) LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

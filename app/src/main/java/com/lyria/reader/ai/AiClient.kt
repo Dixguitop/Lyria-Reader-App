@@ -110,7 +110,8 @@ class AiClient(private val http: OkHttpClient, baseUrl: String) {
             "ui_action" -> o["action"]?.let { runCatching { json.decodeFromJsonElement(AiAction.serializer(), it) }.getOrNull() }?.let { AiEvent.UiAction(it) }
             "done" -> AiEvent.Done(s("messageId"))
             "error" -> AiEvent.Failure(s("code"), s("message") ?: "No se pudo completar la solicitud.", o["retryable"]?.jsonPrimitive?.booleanOrNull == true)
-            else -> null // "state" (animación del personaje) no tiene equivalente visible en Android.
+            "state" -> s("visual")?.let { AiEvent.Visual(it) }
+            else -> null
         }
     }
 

@@ -123,6 +123,8 @@ Hecho en código:
 - Perfil rediseñado (tarjetas, transiciones entre pestañas, botón de editar en Resumen).
 - Detalle de obra: tarjeta de cabecera, etiquetas, sinopsis expandible, botones compactos.
 - Explorar: panel de filtros con efecto real (tipo/estado/orden vía servidor) y etiquetas filtradas en el dispositivo sobre las obras cargadas (el servidor no filtra por género).
-- Lyria AI (`ai/`): ajustes (asistente, capacidades, proveedor/modelo/API key, privacidad, historial de acciones, memoria, familiaridad), chat con SSE, historial de conversaciones, imágenes, confirmaciones para biblioteca, respuestas habladas (TTS del sistema) y botón flotante movible.
+- Lyria AI (`ai/`, con las 13 ilustraciones de la web en `drawable-nodpi/ly_*.webp`, redimensionadas): ajustes (asistente, capacidades, proveedor/modelo/API key, privacidad, historial de acciones, memoria, familiaridad), chat con SSE, historial de conversaciones, imágenes, confirmaciones para biblioteca, respuestas habladas (TTS del sistema) y botón flotante movible.
 
 No implementado (y no se muestra activo): conversación por voz en tiempo real (Gemini Live), mascota/animaciones del personaje de la web, «Calendario» (no existe en Android), pestaña interna de Favoritos/Historial al navegar desde la IA.
+
+Tanda 3b: botones Anterior/Siguiente del lector grandes con icono; `LyriaAlert` (diálogo centrado) sustituye a todos los `AlertDialog`; tarjetas de Ajustes con `FxCard` y entrada animada; Inicio con entrada animada. Pendiente: efectos en Biblioteca y pasada de rendimiento/pruebas.

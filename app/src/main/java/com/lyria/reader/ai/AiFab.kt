@@ -81,7 +81,7 @@ fun AiFab(
                     .shadow(8.dp, CircleShape)
                     .clip(CircleShape)
                     .background(Brush.linearGradient(listOf(scheme.primary, scheme.tertiary)))
-                    .border(2.dp, scheme.onPrimary.copy(alpha = 0.35f), CircleShape)
+                    .border(2.5.dp, scheme.primary, CircleShape)
                     .pointerInput(maxX, maxY) {
                         detectDragGestures(
                             onDragEnd = {
@@ -98,7 +98,10 @@ fun AiFab(
                     .pointerInput(Unit) { detectTapGestures(onTap = { onClick() }) },
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Filled.Star, contentDescription = "Abrir Lyria AI", tint = scheme.onPrimary, modifier = Modifier.size(sizeDp * 0.5f))
+                androidx.compose.foundation.Image(
+                    androidx.compose.ui.res.painterResource(com.lyria.reader.R.drawable.ly_avatar), contentDescription = "Abrir Lyria AI",
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize(),
+                )
             }
         }
     }

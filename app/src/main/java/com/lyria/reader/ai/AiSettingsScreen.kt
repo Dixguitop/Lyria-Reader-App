@@ -90,8 +90,9 @@ fun AiSettingsScreen(onBack: () -> Unit, onOpenChat: () -> Unit) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             FxCard(Modifier.fillMaxWidth().appear(0)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LyriaPortrait(if (consent && st?.settings?.enabled != false) LyriaMood.Greeting else LyriaMood.Sleeping, Modifier.fillMaxWidth(), floating = st?.settings?.animations == true)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        GlowIcon(Icons.Filled.Star, size = 40.dp)
+                        LyriaPortrait(LyriaMood.Idle, round = true, size = 40.dp)
                         Column(Modifier.weight(1f)) {
                             Text("Usar Lyria AI en esta app", style = MaterialTheme.typography.titleSmall)
                             Text("Al activarla aceptas que tus mensajes se envíen al proveedor de IA que elijas.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -108,13 +109,15 @@ fun AiSettingsScreen(onBack: () -> Unit, onOpenChat: () -> Unit) {
             val s = st
             if (s == null) { Text("Cargando…", color = MaterialTheme.colorScheme.onSurfaceVariant); return@Column }
 
+            OutlinedButton(onClick = { dialog = "explain" }, modifier = Modifier.fillMaxWidth()) { Text("¿Cómo funciona Lyria?") }
             // ── Asistente ──
             SectionLabel("Asistente")
             FxCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     ToggleRow("Activar Lyria AI", null, s.settings.enabled) { v -> act { repo.setSwitch("enabled", v) } }
                     ToggleRow("Mostrar botón flotante", "Un botón movible para abrir el chat desde cualquier pantalla.", s.settings.fabVisible) { v -> act { repo.setSwitch("fabVisible", v) } }
-                    ToggleRow("Animaciones", "Pulso suave del botón flotante.", s.settings.animations) { v -> act { repo.setSwitch("animations", v) } }
+                    ToggleRow("Avisos visuales", "Pantalla completa de Lyria cuando hay un problema grave (conexión, clave o modelo).", s.settings.visualNotifications) { v -> act { repo.setSwitch("visualNotifications", v) } }
+                    ToggleRow("Animaciones", "Movimiento suave del botón flotante y de la ilustración.", s.settings.animations) { v -> act { repo.setSwitch("animations", v) } }
                     Text("Tamaño del botón", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("sm" to "Pequeño", "md" to "Normal", "lg" to "Grande").forEach { (k, l) ->
@@ -234,6 +237,11 @@ fun AiSettingsScreen(onBack: () -> Unit, onOpenChat: () -> Unit) {
                 busy = false
             }
         }
+        d == "explain" -> SpecialScreen(
+            LyriaMood.Explaining, "Cómo funciona Lyria",
+            "Pídele que busque una obra, abra una ficha o un capítulo, o navegue por la app. Para cambiar tu biblioteca siempre te pedirá confirmación. Tú decides qué puede hacer en Capacidades.",
+            onClose = { dialog = null },
+        )
         d == "actions" -> ActionsDialog(onClose = { dialog = null })
         d.startsWith("confirm:") -> {
             val what = d.removePrefix("confirm:")

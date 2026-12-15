@@ -80,18 +80,18 @@ fun rememberFolderGate(): FolderGate {
             FolderProblem.PermissionLost -> R.string.dl_gate_lost_title to R.string.dl_gate_lost_text
             FolderProblem.Unavailable -> R.string.dl_gate_unavailable_title to R.string.dl_gate_unavailable_text
         }
-        AlertDialog(
+        com.lyria.reader.ui.common.LyriaAlert(
             onDismissRequest = { problem = null; pending = null; pickError = false },
-            title = { Text(stringResource(title)) },
+            title = stringResource(title),
             text = { Text(stringResource(text) + if (pickError) "\n\n" + stringResource(R.string.dl_gate_error) else "") },
             confirmButton = { TextButton(onClick = { picker.launch(null) }) { Text(stringResource(R.string.dl_gate_pick)) } },
             dismissButton = { TextButton(onClick = { problem = null; pending = null; pickError = false }) { Text(stringResource(R.string.dl_cancel)) } },
         )
     }
     if (askNotif) {
-        AlertDialog(
+        com.lyria.reader.ui.common.LyriaAlert(
             onDismissRequest = { askNotif = false; finish() },
-            title = { Text(stringResource(R.string.dl_notif_perm_title)) },
+            title = stringResource(R.string.dl_notif_perm_title),
             text = { Text(stringResource(R.string.dl_notif_perm_text)) },
             confirmButton = {
                 TextButton(onClick = {
